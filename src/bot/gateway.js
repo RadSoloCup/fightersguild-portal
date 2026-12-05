@@ -37,6 +37,11 @@ export class GatewayClient extends EventEmitter {
     this.botUserId = null
     this.closed = false
     this.connected = false
+    this.watchdog = null
+    this.heartbeatStart = null
+    // Sockets whose close has already been handled (by the close event or by
+    // a forced drop), so a late close event can't schedule a second reconnect.
+    this.finished = new WeakSet()
     // userId -> { status, since } from Request Guild Members (presences)
     this.presences = new Map()
   }
@@ -73,11 +78,13 @@ export class GatewayClient extends EventEmitter {
 
   stop() {
     this.closed = true
+    clearTimeout(this.watchdog)
     this._clearHeartbeat()
     try { this.ws?.close(1000) } catch {}
   }
 
   async _connect(resume = false) {
+    if (this.closed) return
     let base
     try {
       base = resume && this.resumeUrl ? this.resumeUrl : await getGatewayUrl()
@@ -90,19 +97,39 @@ export class GatewayClient extends EventEmitter {
 
     const ws = new WebSocket(url)
     this.ws = ws
-    ws.addEventListener('message', ev => this._onMessage(ev.data, resume))
+    this.connected = false
+    ws.addEventListener('message', ev => { if (ws === this.ws) this._onMessage(ev.data, resume) })
     ws.addEventListener('error', () => {})
-    ws.addEventListener('close', ev => {
-      this._clearHeartbeat()
-      if (this.closed) return
-      this.connected = false
-      const fatal = [4004, 4010, 4011, 4012, 4013, 4014].includes(ev.code)
-      log(`socket closed (${ev.code} ${ev.reason || ''})${fatal ? ' — FATAL, not reconnecting' : ''}`)
-      if (fatal) { this.emit('fatal', ev.code); return }
-      const delay = Math.min(this.reconnectDelay, 30_000)
-      this.reconnectDelay = Math.min(this.reconnectDelay * 2, 30_000)
-      setTimeout(() => this._connect(!!this.sessionId), delay + Math.random() * 500)
-    })
+    ws.addEventListener('close', ev => this._onClose(ws, ev.code, ev.reason))
+    // A socket that never opens, or opens but never reaches READY / RESUMED,
+    // fires no close event by itself (this left the portal offline for three
+    // weeks after a resume on 2026-11-13). Give up on it after 30s.
+    clearTimeout(this.watchdog)
+    this.watchdog = setTimeout(() => this._drop(ws, 'no READY within 30s'), 30_000)
+  }
+
+  // Abandon a socket and reconnect now. close() on a dead TCP link can wait
+  // indefinitely for the closing handshake, so don't wait for the close event.
+  _drop(ws, why) {
+    if (ws !== this.ws || this.finished.has(ws)) return
+    log(`${why}; dropping socket`)
+    try { ws.close(4900) } catch {}
+    this._onClose(ws, 4900, why)
+  }
+
+  _onClose(ws, code, reason) {
+    if (ws !== this.ws || this.finished.has(ws)) return
+    this.finished.add(ws)
+    clearTimeout(this.watchdog)
+    this._clearHeartbeat()
+    this.connected = false
+    if (this.closed) return
+    const fatal = [4004, 4010, 4011, 4012, 4013, 4014].includes(code)
+    log(`socket closed (${code} ${reason || ''})${fatal ? ' — FATAL, not reconnecting' : ''}`)
+    if (fatal) { this.emit('fatal', code); return }
+    const delay = Math.min(this.reconnectDelay, 30_000)
+    this.reconnectDelay = Math.min(this.reconnectDelay * 2, 30_000)
+    setTimeout(() => this._connect(!!this.sessionId), delay + Math.random() * 500)
   }
 
   _onMessage(raw, wasResume) {
@@ -125,13 +152,15 @@ export class GatewayClient extends EventEmitter {
       case OP.HEARTBEAT_ACK:
         this.awaitingAck = false
         break
-      case OP.INVALID_SESSION:
+      case OP.INVALID_SESSION: {
         log('invalid session, re-identifying')
         this.sessionId = null
-        setTimeout(() => this._identify(), 1500 + Math.random() * 3000)
+        const ws = this.ws
+        setTimeout(() => { if (ws === this.ws) this._identify() }, 1500 + Math.random() * 3000)
         break
+      }
       case OP.RECONNECT:
-        try { this.ws.close(4900) } catch {}
+        this._drop(this.ws, 'server asked to reconnect')
         break
       case OP.DISPATCH:
         this._onDispatch(msg.t, msg.d)
@@ -142,6 +171,7 @@ export class GatewayClient extends EventEmitter {
   _onDispatch(type, d) {
     switch (type) {
       case 'READY':
+        clearTimeout(this.watchdog)
         this.reconnectDelay = 1000
         this.connected = true
         this.sessionId = d.session_id || this.sessionId
@@ -151,7 +181,10 @@ export class GatewayClient extends EventEmitter {
         this.emit('ready', d)
         break
       case 'RESUMED':
+        clearTimeout(this.watchdog)
+        this.reconnectDelay = 1000
         this.connected = true
+        log('RESUMED')
         break
       case 'MESSAGE_CREATE':
         if (d.author?.id && d.author.id === this.botUserId) return
@@ -198,7 +231,8 @@ export class GatewayClient extends EventEmitter {
 
   _startHeartbeat(interval) {
     this._clearHeartbeat()
-    setTimeout(() => {
+    this.heartbeatStart = setTimeout(() => {
+      this.heartbeatStart = null
       this._beat()
       this.heartbeatTimer = setInterval(() => this._beat(), interval)
     }, interval * Math.random())
@@ -206,7 +240,7 @@ export class GatewayClient extends EventEmitter {
 
   _beat() {
     if (this.awaitingAck) {
-      try { this.ws.close(4900) } catch {}
+      this._drop(this.ws, 'heartbeat not acked')
       return
     }
     this.awaitingAck = true
@@ -214,6 +248,8 @@ export class GatewayClient extends EventEmitter {
   }
 
   _clearHeartbeat() {
+    clearTimeout(this.heartbeatStart)
+    this.heartbeatStart = null
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer)
     this.heartbeatTimer = null
     this.awaitingAck = false
