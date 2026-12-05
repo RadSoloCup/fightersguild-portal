@@ -16,7 +16,7 @@ import { renderMarkdown } from './lib/markdown.js'
 import { sweepMembership } from './lib/membership.js'
 import { pollGameServers } from './lib/gameservers.js'
 import { startMissionBot } from './bot/missionbot.js'
-import { pollStatus } from './lib/status.js'
+import { pollStatus, getStatus } from './lib/status.js'
 import { setCrosstalkStatus } from './lib/crosstalkStatus.js'
 import { announceEvent } from './bot/announce.js'
 import { homeRoutes } from './routes/home.js'
@@ -224,6 +224,14 @@ app.post(`${B}/api/status/crosstalk`, async c => {
   try { body = await c.req.json() } catch { return c.text('bad json', 400) }
   setCrosstalkStatus(body)
   return c.body(null, 204)
+})
+
+// Machine-to-machine: the cached status board (services + bots), for the
+// Crosstalk bridge's down / back-up alerts. Same bearer token as above.
+app.get(`${B}/api/status`, c => {
+  if (!config.status.ingestToken) return c.text('not configured', 404)
+  if (c.req.header('authorization') !== `Bearer ${config.status.ingestToken}`) return c.text('unauthorized', 401)
+  return c.json(getStatus())
 })
 
 // Machine-to-machine: other services (e.g. fightersguild-mc-events, for a
