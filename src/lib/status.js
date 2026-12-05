@@ -22,8 +22,10 @@ async function probe(url, ok) {
 async function checkServices() {
   const origin = config.fluxerPublic
   const [web, api, voice] = await Promise.all([
-    // Web client served (Caddy + the SPA bundle).
-    probe(`${origin}/`, { needsBody: true, test: (r, b) => r.status === 200 && b.includes('__FLUXER_BOOTSTRAP__') }),
+    // Web client served (Caddy + the SPA bundle). The all-in-one fluxerd
+    // image (2026-12) marks its entry scripts with data-fluxer-entry; the
+    // older app-proxy inlined __FLUXER_BOOTSTRAP__.
+    probe(`${origin}/`, { needsBody: true, test: (r, b) => r.status === 200 && (b.includes('data-fluxer-entry') || b.includes('__FLUXER_BOOTSTRAP__')) }),
     // API up: an unauthenticated call is rejected with 401, which still proves
     // the API container is answering (a dead one 502s / times out).
     probe(`${origin}/api/v1/gateway/bot`, { test: r => r.status === 401 || r.status === 200 }),
