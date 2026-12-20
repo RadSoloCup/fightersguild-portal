@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { config } from '../config.js'
 import { one, many, query } from '../db.js'
-import { layout, html, raw, avatarUrl, fmtDate, timeAgo, markdownGuide } from '../lib/html.js'
+import { layout, html, raw, avatarUrl, member, ring, fmtDate, timeAgo, markdownGuide } from '../lib/html.js'
 import { renderMarkdown } from '../lib/markdown.js'
 import { requireAuth } from '../auth/session.js'
 import { logMod } from '../lib/modlog.js'
@@ -82,7 +82,8 @@ function missionForm({ action, submitLabel, cancelHref, m = {}, roles = [], ship
       </div>
       <div class="row" style="gap:10px">
         <div class="field" style="flex:2;margin:0"><label>Meet-up point (optional)</label>
-          <input type="text" name="meetup" maxlength="${MAX.field}" value="${m.meetup || ''}" placeholder="Seraphim Station, hangar 3"></div>
+          <input type="text" name="meetup" maxlength="${MAX.field}" value="${m.meetup || ''}" placeholder="Seraphim Station, hangar 3" data-places autocomplete="off">
+          <span class="dim" style="font-size:.78rem">a place the star map knows puts a flag on it</span></div>
         <div class="field" style="flex:1;margin:0"><label>Voice channel ID (optional)</label>
           <input type="text" name="voice_channel_id" maxlength="32" value="${m.voice_channel_id || ''}" placeholder="#channel link"></div>
       </div>
@@ -93,7 +94,8 @@ function missionForm({ action, submitLabel, cancelHref, m = {}, roles = [], ship
         <button class="btn" type="submit">${submitLabel}</button>
         <a class="btn ghost" href="${cancelHref}">Cancel</a>
       </div>
-    </form>`
+    </form>
+    <script src="${B}/static/places.js" defer></script>`
 }
 
 // Read a role / ship spec list from a parsed edit-or-new form body.
@@ -169,7 +171,7 @@ function missionCard(m) {
         ${m.launch_at ? html`<span class="meta">${fmtDate(m.launch_at)}</span>` : ''}
       </div>
       <div class="muted" style="margin:0">${m.objective.length > 180 ? m.objective.slice(0, 179) + '…' : m.objective}</div>
-      <div class="meta">${bits.join(' · ')}${bits.length ? ' · ' : ''}by ${m.global_name || m.username} · ${timeAgo(m.created_at)}</div>
+      <div class="meta">${bits.join(' · ')}${bits.length ? ' · ' : ''}by ${member(m.creator_id, m.global_name || m.username)} · ${timeAgo(m.created_at)}</div>
     </a>`
 }
 
@@ -189,8 +191,8 @@ function rosterCard(m, roster, user, myRole) {
               <span class="roster-members">
                 ${r.members.length
                   ? r.members.map(mem => html`<span class="roster-member">
-                      <img src="${avatarUrl({ id: mem.user_id, avatar: mem.avatar }, 48)}" alt="" title="${mem.global_name || mem.username}">
-                      <span class="who">${mem.global_name || mem.username}</span>
+                      <img src="${avatarUrl({ id: mem.user_id, avatar: mem.avatar }, 48)}" alt="" title="${mem.global_name || mem.username}" style="${ring(mem.user_id)}">
+                      <span class="who">${member(mem.user_id, mem.global_name || mem.username)}</span>
                       ${mem.ships?.length ? html`<span class="ship-tags">${mem.ships.map(s => html`<span class="ship-tag">${s.name}</span>`)}</span>` : ''}
                     </span>`)
                   : html`<span class="dim" style="font-size:.82rem">no one yet</span>`}
@@ -268,7 +270,7 @@ missionRoutes.get('/completed', async c => {
               <a class="title" style="color:var(--text-0);font-weight:650" href="${B}/missions/${m.id}">${m.title}</a>
               <span class="pill ${m.outcome === 'passed' ? 'going' : 'lock'}">${(m.outcome || '—').toUpperCase()}</span>
             </div>
-            <div class="meta">by ${m.creator_global || m.creator_name} · completed ${fmtDate(m.completed_at)}</div>
+            <div class="meta">by ${member(m.creator_id, m.creator_global || m.creator_name)} · completed ${fmtDate(m.completed_at)}</div>
             ${m.aar_reason ? html`<div><strong>Why:</strong> ${m.aar_reason}</div>` : ''}
             ${m.aar_corrective ? html`<div><strong>Corrective actions:</strong> ${m.aar_corrective}</div>` : ''}
             ${m.aar_paid != null ? html`<div class="dim">Paid out as described: ${m.aar_paid ? 'yes' : 'no'}</div>` : ''}
@@ -412,7 +414,7 @@ missionRoutes.get('/:id', async c => {
         ${m.launch_at ? html`<div><strong>Mission time</strong><br>${fmtDate(m.launch_at)}</div>` : ''}
         ${m.meetup ? html`<div><strong>Meet-up point</strong><br>${m.meetup}</div>` : ''}
         ${m.voice_channel_id ? html`<div><strong>Voice</strong><br><code>#${m.voice_channel_id}</code></div>` : ''}
-        <div class="dim">Posted by ${m.global_name || m.username} · ${timeAgo(m.created_at)}</div>
+        <div class="dim">Posted by ${member(m.creator_id, m.global_name || m.username)} · ${timeAgo(m.created_at)}</div>
       </div>
 
       ${roster.length ? rosterCard(m, roster, user, myRole) : ''}

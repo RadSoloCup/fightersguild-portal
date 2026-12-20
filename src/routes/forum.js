@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { config } from '../config.js'
 import { one, many, query, tx } from '../db.js'
-import { layout, html, raw, avatarUrl, timeAgo, fmtDate, markdownGuide } from '../lib/html.js'
+import { layout, html, raw, avatarUrl, member, ring, timeAgo, fmtDate, markdownGuide } from '../lib/html.js'
 import { renderMarkdown, excerpt } from '../lib/markdown.js'
 import { slugify } from '../lib/slug.js'
 import { requireAuth } from '../auth/session.js'
@@ -108,7 +108,7 @@ forumRoutes.get('/c/:slug', async c => {
                       ${t.locked ? html`<span class="pill lock">locked</span> ` : ''}
                       ${t.title}
                     </div>
-                    <div class="meta">by ${t.global_name || t.username} · ${timeAgo(t.created_at)}</div>
+                    <div class="meta">by ${member(t.author_id, t.global_name || t.username)} · ${timeAgo(t.created_at)}</div>
                   </div>
                   <div class="meta" style="text-align:right">
                     ${t.post_count} repl${Number(t.post_count) === 1 ? 'y' : 'ies'}<br>
@@ -277,10 +277,10 @@ function renderPost(p, t, user) {
   }
   return html`
     <div class="post" id="p${p.id}">
-      <img class="avatar" src="${avatarUrl({ id: p.author_id, avatar: p.avatar }, 88)}" alt="">
+      <img class="avatar" src="${avatarUrl({ id: p.author_id, avatar: p.avatar }, 88)}" alt="" style="${ring(p.author_id)}">
       <div>
         <div class="spread">
-          <div><span class="who">${name}</span>
+          <div><span class="who">${member(p.author_id, name)}</span>
             <span class="when">· ${fmtDate(p.created_at)}${p.edited_at ? ' · edited' : ''}</span></div>
           ${canEdit ? html`
             <div class="btn-row">

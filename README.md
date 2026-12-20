@@ -89,6 +89,44 @@ down, read from the gateway). The
 pushes its own health here (Fluxer link, Discord link, text bridge, voice
 bridge) when `STATUS_INGEST_TOKEN` is set.
 
+### Star map positions
+
+The [launcher](https://github.com/RadSoloCup/fightersguild-launcher) draws a
+Star Citizen star map with the guild members who chose to share their location.
+The Portal is where those positions meet: `PUT /portal/api/starmap/me` from a
+member's launcher, `GET /portal/api/starmap` for everyone on the map, both with
+the member's normal Portal session. Positions are place names only, are kept in
+memory and never in the database, and are dropped when the member stops sharing
+or their launcher has been quiet for three minutes.
+
+A position can also carry the ship the member is aboard with their seat in
+it, and, only if the member switched that on in their launcher, the contract
+they track (title, giver, objective, progress, time limit).
+
+The same answer carries what the guild has planned, for the map to flag: the
+events still to come and the open missions, each with its title, start time,
+author and the place its author wrote (an event's location, a mission's
+meet-up point).
+
+It also carries the rally points. A member sets one from the map with
+`PUT /portal/api/starmap/rally` (a system, a body, optionally a place on its
+surface and a few words) and removes it with `DELETE`. There is one per member,
+kept in memory only, and it lapses after six hours.
+
+So that the map can find those places, the forms for an event's location and a
+mission's meet-up point suggest the names the map knows (`public/places.json`,
+made from the launcher's map data, loaded by `public/places.js` when the field
+is first used). Any other text is still accepted.
+
+### Member colours
+
+Every member has a colour of their own. It is handed out in joining order
+(`users.color_index`, migration 010) and turned into a colour by
+`src/lib/membercolor.js`, which steps round the colour wheel by the golden angle
+so that members who joined one after another are far apart. The Portal shows a
+member's name in that colour and rings their picture with it wherever they
+appear, and gives the same colour to the launcher for its star map.
+
 ### Admin
 
 An admin area with a dashboard, forum category management, the game server list,
@@ -111,6 +149,25 @@ a single sign in page that reveals nothing about the guild.
 
 Scopes requested: `identify` and `guilds`. The refresh token the Portal stores to
 re check membership is encrypted at rest.
+
+### The front page
+
+Before the sign in button works, the front page asks for a short check in the
+guild's own style ("Quantum drive calibration"): slide a marker onto a ring while
+the browser does a small proof of work. It is self contained: nothing is loaded
+from or sent to anyone else, no challenge is stored, and passing only sets a
+cookie that says a person did the check here (`src/lib/captcha.js`).
+
+When the chat server lets people register (its registration mode is open or
+approval), the front page also has a "Create an account" button that sends the
+visitor to the chat server's own sign up page. In approval mode the page says
+that new accounts are checked by an officer first; the approving itself is done
+in the chat server's admin panel, not here.
+
+The front page and the home page link the newest installer of the
+[launcher](https://github.com/RadSoloCup/fightersguild-launcher)
+(`LAUNCHER_DOWNLOAD_URL` to point it somewhere else). The link is left out when
+the page is shown inside the launcher.
 
 ---
 

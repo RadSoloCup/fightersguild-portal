@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { config } from '../config.js'
 import { one, many, query } from '../db.js'
-import { layout, html, avatarUrl, fmtDate, timeAgo } from '../lib/html.js'
+import { layout, html, avatarUrl, member, ring, fmtDate, timeAgo } from '../lib/html.js'
 import { slugify } from '../lib/slug.js'
 import { requireAdmin } from '../auth/session.js'
 import { logMod, recentModActions } from '../lib/modlog.js'
@@ -274,9 +274,9 @@ adminRoutes.get('/users', async c => {
           <div class="list-item" style="cursor:default">
             <div class="spread">
               <div class="row" style="gap:10px">
-                <img src="${avatarUrl(u, 40)}" alt="" style="width:30px;height:30px;border-radius:50%">
+                <img src="${avatarUrl(u, 40)}" alt="" style="width:30px;height:30px;border-radius:50%;${ring(u.id)}">
                 <div>
-                  <div class="title">${u.global_name || u.username}
+                  <div class="title">${member(u.id, u.global_name || u.username)}
                     ${u.is_admin ? html`<span class="pill interested">admin</span>` : ''}
                     ${u.revoked_at ? html`<span class="pill lock">revoked</span>` : ''}
                     ${u.id === user.id ? html`<span class="pill">you</span>` : ''}</div>
@@ -341,7 +341,7 @@ function logTable(log) {
     ${log.map(m => html`
       <div class="list-item" style="cursor:default">
         <div class="spread">
-          <div><span class="title">${(m.global_name || m.username)}</span>
+          <div><span class="title">${member(m.actor_id, m.global_name || m.username)}</span>
             <span class="meta">${m.action.replace(/_/g, ' ')} · ${m.target_type}${m.detail ? ` · ${m.detail}` : ''}</span></div>
           <div class="meta dim">${fmtDate(m.created_at)}</div>
         </div>

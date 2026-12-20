@@ -113,6 +113,9 @@ export const config = {
   },
 
   userAgent: env.USER_AGENT || 'fightersguild-portal (+https://github.com/RadSoloCup/fightersguild-portal)',
+  // Where the "Download the launcher" links on the front page and the home page go: the
+  // newest installer of the Fighters Guild Launcher.
+  launcherUrl: env.LAUNCHER_DOWNLOAD_URL || 'https://github.com/RadSoloCup/fightersguild-launcher/releases/latest/download/FightersGuildLauncher-Setup.exe',
   // AGPL §13: the running service must point users at its source. Override if
   // you run a modified copy.
   sourceUrl: env.PORTAL_SOURCE_URL || 'https://github.com/RadSoloCup/fightersguild-portal',

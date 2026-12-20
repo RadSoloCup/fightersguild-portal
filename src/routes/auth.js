@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { getCookie, setCookie } from 'hono/cookie'
 import { config } from '../config.js'
 import { layout, html } from '../lib/html.js'
 import { upsertUser, removeUserAccess } from '../lib/users.js'
@@ -9,6 +10,8 @@ import {
   exchangeCode, userinfo, isGuildMember, revoke,
 } from '../auth/oauth.js'
 import { issueSession, clearSession, setFlow, takeFlow } from '../auth/session.js'
+import { issueChallenge, checkAnswer, issuePass, validPass, PASS_COOKIE, PASS_TTL_SECONDS } from '../lib/captcha.js'
+import { registrationMode } from '../lib/registration.js'
 
 export const authRoutes = new Hono()
 const B = config.basePath
@@ -18,12 +21,60 @@ function safeNext(n) {
   return n
 }
 
-authRoutes.get('/login', async c => {
+// Has this browser done the front-page check? (See lib/captcha.js.)
+export const passedCheck = c => validPass(getCookie(c, PASS_COOKIE))
+
+// Sign-in and sign-up only start from the front page, after the check there.
+function backToFrontPage(c) {
+  const next = safeNext(c.req.query('next'))
+  return c.redirect(next === B ? B : `${B}?next=${encodeURIComponent(next)}`)
+}
+
+async function startFlow(c) {
   const next = safeNext(c.req.query('next'))
   const state = randomState()
   const { verifier, challenge } = pkcePair()
   await setFlow(c, { state, verifier, next })
-  return c.redirect(authorizeUrl({ state, challenge }))
+  return authorizeUrl({ state, challenge })
+}
+
+authRoutes.get('/login', async c => {
+  if (!c.get('user') && !passedCheck(c)) return backToFrontPage(c)
+  return c.redirect(await startFlow(c))
+})
+
+// New here: make an account on the chat server first, then carry on into the same
+// sign-in. The chat server's own sign-up page does the work; it is told where to send
+// the person afterwards (its web app's authorize page, same site, as a path).
+authRoutes.get('/register', async c => {
+  if (c.get('user')) return c.redirect(B)
+  if (!passedCheck(c)) return backToFrontPage(c)
+  if ((await registrationMode()) === 'closed') return c.redirect(B)
+  const authorize = new URL(await startFlow(c))
+  const after = authorize.pathname.replace(/^\/api\/v\d+/, '') + authorize.search
+  return c.redirect(`${config.fluxerPublic}/register?redirect_to=${encodeURIComponent(after)}`)
+})
+
+// The front-page check: hand out a challenge, take the answer.
+authRoutes.get('/captcha', c => {
+  c.header('cache-control', 'no-store')
+  return c.json(issueChallenge())
+})
+
+authRoutes.post('/captcha', async c => {
+  let answer
+  try { answer = await c.req.json() } catch { return c.json({ ok: false, reason: 'bad' }, 400) }
+  const result = checkAnswer(answer ?? {})
+  c.header('cache-control', 'no-store')
+  if (!result.ok) return c.json(result, 400)
+  setCookie(c, PASS_COOKIE, issuePass(), {
+    path: B || '/',
+    httpOnly: true,
+    secure: config.publicOrigin.startsWith('https'),
+    sameSite: 'Lax',
+    maxAge: PASS_TTL_SECONDS,
+  })
+  return c.json({ ok: true })
 })
 
 authRoutes.get('/callback', async c => {

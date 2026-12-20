@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { config } from '../config.js'
 import { one, many, query } from '../db.js'
-import { layout, html, raw, avatarUrl, fmtDate, fmtDay } from '../lib/html.js'
+import { layout, html, raw, avatarUrl, member, ring, fmtDate, fmtDay } from '../lib/html.js'
 import { renderMarkdown } from '../lib/markdown.js'
 import { requireAuth } from '../auth/session.js'
 import { announceEvent } from '../bot/announce.js'
@@ -69,11 +69,13 @@ eventRoutes.get('/new', requireAuth, c => {
           <div class="field" style="flex:1"><label>Starts</label><input type="datetime-local" name="starts_at" required></div>
           <div class="field" style="flex:1"><label>Ends (optional)</label><input type="datetime-local" name="ends_at"></div>
         </div>
-        <div class="field"><label>Location / voice channel (optional)</label><input type="text" name="location" maxlength="200"></div>
+        <div class="field"><label>Location / voice channel (optional)</label><input type="text" name="location" maxlength="200" data-places autocomplete="off">
+          <span class="dim" style="font-size:.78rem">a place the star map knows (start typing for suggestions) puts a flag on it</span></div>
         <div class="field"><label>Details — markdown</label><textarea name="body" maxlength="${MAX_BODY}"></textarea></div>
         <div class="btn-row"><button class="btn" type="submit">Create event</button>
           <a class="btn ghost" href="${B}/events">Cancel</a></div>
       </form>
+      <script src="${B}/static/places.js" defer></script>
       <p class="dim" style="margin-top:10px">Times are read in your browser's timezone.</p>`,
   }))
 })
@@ -125,7 +127,7 @@ eventRoutes.get('/:id', async c => {
       <div class="card stack">
         <div><strong>When</strong><br>${fmtDate(e.starts_at)}${e.ends_at ? ` – ${fmtDate(e.ends_at)}` : ''}</div>
         ${e.location ? html`<div><strong>Where</strong><br>${linkify(e.location)}</div>` : ''}
-        <div class="dim">Created by ${e.global_name || e.username}</div>
+        <div class="dim">Created by ${member(e.creator_id, e.global_name || e.username)}</div>
       </div>
       ${e.body_html ? html`<div class="card post-body">${raw(e.body_html)}</div>` : ''}
 
@@ -142,8 +144,8 @@ eventRoutes.get('/:id', async c => {
             <h3>${s === 'going' ? 'Going' : 'Interested'} (${group(s).length})</h3>
             ${group(s).length
               ? group(s).map(r => html`<div class="row" style="gap:8px;margin:4px 0">
-                  <img src="${avatarUrl(r, 40)}" style="width:22px;height:22px;border-radius:50%" alt="">
-                  ${r.global_name || r.username}</div>`)
+                  <img src="${avatarUrl(r, 40)}" style="width:22px;height:22px;border-radius:50%;${ring(r.id)}" alt="">
+                  ${member(r.id, r.global_name || r.username)}</div>`)
               : html`<div class="dim">—</div>`}
           </div>`)}
       </div>`,

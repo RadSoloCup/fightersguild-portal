@@ -1,5 +1,6 @@
 import { html, raw } from 'hono/html'
 import { config } from '../config.js'
+import { colorOf } from './membercolor.js'
 
 const B = config.basePath
 
@@ -21,6 +22,18 @@ export function avatarUrl(u, size = 64) {
   const bare = animated ? hash.slice(2) : hash
   const q = animated ? `size=${size}&animated=true` : `size=${size}`
   return `${config.fluxerPublic}/media/avatars/${id}/${bare}.webp?${q}`
+}
+
+/** A member's name, in their own colour. */
+export function member(id, name) {
+  const color = colorOf(id)
+  return html`<span class="member"${color ? raw(` style="color:${color}"`) : ''}>${name}</span>`
+}
+
+/** An inline style that rings a member's picture in their colour ('' while they have none). */
+export function ring(id) {
+  const color = colorOf(id)
+  return color ? `box-shadow:0 0 0 2px ${color}` : ''
 }
 
 export function fmtDate(d) {
@@ -75,7 +88,7 @@ export function layout({ title, user, active = '', flash, body, bare = false }) 
   ${bare
     ? ''
     : user
-      ? html`<span class="me"><img src="${avatarUrl(user, 48)}" alt=""><span>${user.name}</span>
+      ? html`<span class="me" data-color="${colorOf(user.id)}"><img src="${avatarUrl(user, 48)}" alt="" style="${ring(user.id)}">${member(user.id, user.name)}
           <a class="dim" href="${B}/auth/logout" title="Sign out">&#x23FB;</a></span>`
       : html`<a class="btn sm" href="${B}/auth/login">Sign in</a>`}
 </div></header>
@@ -92,17 +105,60 @@ export function layout({ title, user, active = '', flash, body, bare = false }) 
 }
 
 // Landing page for anyone not signed in — reveals nothing about the guild.
-export function gatePage() {
+//   verified      this browser has already done the check below (lib/captcha.js)
+//   next          where they were headed inside the portal, '' for the home page
+//   registration  'open' | 'approval' | 'closed' | null: does the chat server take new accounts
+export function gatePage({ verified = false, next = '', registration = null } = {}) {
+  const q = next ? `?next=${encodeURIComponent(next)}` : ''
+  const host = config.fluxerPublic.replace(/^https?:\/\//, '')
+  const signup = registration === 'open' || registration === 'approval'
   return layout({
     title: 'Sign in', user: null, bare: true,
     body: html`
-      <div class="stack" style="max-width:460px;margin:8vh auto 0;text-align:center">
-        <h1 style="font-size:1.9rem">Operations Center</h1>
+      <div class="gate stack">
+        <h1>Operations Center</h1>
         <p class="muted">This is a private space for <strong>Fighters Guild</strong> members.
           Sign in with the account you use on the <strong>Fighters Guild chat server</strong>
           (our self-hosted Fluxer) to continue.</p>
-        <p><a class="btn" href="${B}/auth/login" style="padding:11px 22px">Sign in with Fighters Guild</a></p>
-        <p class="dim" style="font-size:.85rem">You'll be sent to <code>${config.fluxerPublic.replace(/^https?:\/\//, '')}</code> to authorise.</p>
+
+        ${verified ? '' : html`
+        <section class="qd" id="qd" data-captcha="${B}/auth/captcha" aria-labelledby="qd-title">
+          <header class="qd-head">
+            <span class="qd-tag">Identity check</span>
+            <span class="qd-state" id="qd-state">Standing by</span>
+          </header>
+          <h2 id="qd-title">Quantum drive calibration</h2>
+          <p class="qd-help" id="qd-help">Slide the marker onto the ring to line up the jump.</p>
+          <div class="qd-track">
+            <span class="qd-ring" id="qd-ring" hidden></span>
+            <span class="qd-fill" id="qd-fill"></span>
+            <input type="range" id="qd-slider" min="0" max="100" step="0.5" value="0" disabled
+              aria-label="Calibration marker" aria-describedby="qd-help">
+          </div>
+          <div class="qd-foot">
+            <span class="qd-meter"><span id="qd-meter-fill"></span></span>
+            <button type="button" class="qd-new" id="qd-new" hidden>New route</button>
+          </div>
+          <noscript><p class="notice error">This check needs JavaScript. Turn it on for this site, then reload.</p></noscript>
+        </section>`}
+
+        <div class="gate-actions${verified ? '' : ' locked'}" id="gate-actions">
+          <a class="btn" href="${B}/auth/login${q}">Sign in with Fighters Guild</a>
+          ${signup ? html`<a class="btn ghost" href="${B}/auth/register${q}">Create an account</a>` : ''}
+        </div>
+        <p class="dim gate-note">
+          ${verified ? html`<span class="gate-ok">Clearance granted.</span> ` : ''}You'll be sent to <code>${host}</code> to ${signup ? 'sign in or sign up' : 'authorise'}.
+          ${registration === 'approval' ? html`<br>New accounts are checked by an officer before they are let in.` : ''}
+        </p>
+
+        <aside class="gate-launcher" aria-label="Fighters Guild Launcher">
+          <div>
+            <strong>Fighters Guild Launcher</strong>
+            <span class="dim">The Operations Center, the guild star map and opt-in telemetry for Star Citizen,
+              plus the Minecraft modpack, in one app for Windows.</span>
+          </div>
+          <a class="btn ghost" href="${config.launcherUrl}">Download</a>
+        </aside>
       </div>`,
   })
 }

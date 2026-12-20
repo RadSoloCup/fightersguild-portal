@@ -20,12 +20,15 @@ import { pollStatus, getStatus } from './lib/status.js'
 import { setCrosstalkStatus } from './lib/crosstalkStatus.js'
 import { announceEvent } from './bot/announce.js'
 import { homeRoutes } from './routes/home.js'
-import { authRoutes } from './routes/auth.js'
+import { authRoutes, passedCheck } from './routes/auth.js'
+import { registrationMode } from './lib/registration.js'
 import { forumRoutes } from './routes/forum.js'
 import { eventRoutes } from './routes/events.js'
 import { serverRoutes } from './routes/servers.js'
 import { missionRoutes } from './routes/missions.js'
 import { adminRoutes } from './routes/admin.js'
+import { starmapRoutes } from './routes/starmap.js'
+import { loadColors, freshColors } from './lib/membercolor.js'
 
 const B = config.basePath
 
@@ -270,13 +273,29 @@ app.post(`${B}/api/events/ingest`, async c => {
 // Everything below the base path.
 const portal = new Hono()
 portal.use('*', loadUser)
+// Members' colours, for every page a member sees (lib/membercolor.js).
+portal.use('*', async (c, next) => {
+  const user = c.get('user')
+  if (user) await freshColors(user.id)
+  await next()
+})
+
+// The launcher's star map talks JSON: its routes answer for themselves (401 when not signed
+// in), ahead of the sign-in page below.
+portal.route('/api/starmap', starmapRoutes)
 
 // Auth gate: nothing under /portal is visible without a signed-in guild member.
 // Only the /auth/* flow is open.
 portal.use('*', async (c, next) => {
   if (c.get('user')) return next()
   if (c.req.path.startsWith(`${B}/auth`)) return next()
-  if (c.req.method === 'GET') return c.html(gatePage())
+  if (c.req.method === 'GET') {
+    // Where they were headed, so signing in lands them there and not on the home page.
+    const asked = c.req.query('next')
+    const here = c.req.path === B ? (typeof asked === 'string' ? asked : '') : c.req.path
+    const next = here.startsWith(`${B}/`) && !here.startsWith(`${B}/auth`) ? here : ''
+    return c.html(gatePage({ verified: passedCheck(c), next, registration: await registrationMode() }))
+  }
   return c.text('Sign in required', 401)
 })
 
@@ -314,6 +333,7 @@ app.onError((err, c) => {
 async function main() {
   assertConfig()
   await migrate()
+  await loadColors().catch(e => console.error('member colors:', e.message))
 
   serve({ fetch: app.fetch, port: config.port }, info => {
     console.log(new Date().toISOString(), `portal listening on :${info.port}  base=${B}  origin=${config.publicOrigin}`)
