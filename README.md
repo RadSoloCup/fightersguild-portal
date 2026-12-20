@@ -99,6 +99,18 @@ the member's normal Portal session. Positions are place names only, are kept in
 memory and never in the database, and are dropped when the member stops sharing
 or their launcher has been quiet for three minutes.
 
+### Star Citizen telemetry
+
+Members who switch telemetry on in the launcher have a short line posted for the
+guild when they join the 'verse, start or finish a quantum jump, and so on. The
+launcher sends each line to `POST /portal/api/telemetry` with the member's normal
+Portal session, and the Portal posts it in one channel through that channel's
+webhook (`TELEMETRY_WEBHOOK_URL`), with the member's Portal name under it. The
+webhook address stays on the server: no launcher carries it. Lines are cut to
+size, cannot ping anyone or carry links, and are limited to a few every twenty
+seconds per member. Without `TELEMETRY_WEBHOOK_URL` the route answers 503 and
+nothing is posted.
+
 A position can also carry the ship the member is aboard with their seat in
 it, and, only if the member switched that on in their launcher, the contract
 they track (title, giver, objective, progress, time limit).

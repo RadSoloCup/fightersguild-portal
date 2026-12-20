@@ -112,6 +112,12 @@ export const config = {
     defaultCreatorId: env.EVENTS_INGEST_DEFAULT_CREATOR_ID || null,
   },
 
+  // Star Citizen telemetry from members' launchers (routes/telemetry.js): the webhook of the
+  // channel the lines are posted in. A secret; without it the route answers 503.
+  telemetry: {
+    webhookUrl: /^https?:\/\//.test(env.TELEMETRY_WEBHOOK_URL || '') ? env.TELEMETRY_WEBHOOK_URL : null,
+  },
+
   userAgent: env.USER_AGENT || 'fightersguild-portal (+https://github.com/RadSoloCup/fightersguild-portal)',
   // Where the "Download the launcher" links on the front page and the home page go: the
   // newest installer of the Fighters Guild Launcher.

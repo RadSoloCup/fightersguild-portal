@@ -28,6 +28,7 @@ import { serverRoutes } from './routes/servers.js'
 import { missionRoutes } from './routes/missions.js'
 import { adminRoutes } from './routes/admin.js'
 import { starmapRoutes } from './routes/starmap.js'
+import { telemetryRoutes } from './routes/telemetry.js'
 import { loadColors, freshColors } from './lib/membercolor.js'
 
 const B = config.basePath
@@ -280,9 +281,10 @@ portal.use('*', async (c, next) => {
   await next()
 })
 
-// The launcher's star map talks JSON: its routes answer for themselves (401 when not signed
-// in), ahead of the sign-in page below.
+// The launcher's star map and telemetry talk JSON: their routes answer for themselves (401
+// when not signed in), ahead of the sign-in page below.
 portal.route('/api/starmap', starmapRoutes)
+portal.route('/api/telemetry', telemetryRoutes)
 
 // Auth gate: nothing under /portal is visible without a signed-in guild member.
 // Only the /auth/* flow is open.
