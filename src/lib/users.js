@@ -16,6 +16,10 @@ const adminSet = new Set(config.adminIds)
 // untouched, so anyone revoked could never sign back in even after Fluxer
 // approved them: loadUser would see the stale revoked_at on the very next
 // request and immediately clear their new session.
+//
+// Admin: a sign-in grants it to everyone in PORTAL_ADMIN_IDS and never takes it away. (It used
+// to be set to "is in PORTAL_ADMIN_IDS" on every sign-in, which quietly undid "Make admin" on
+// the Members page the next time that member signed in.)
 export async function upsertUser(info, tokenSet) {
   const isAdmin = adminSet.has(info.id)
   const user = await one(
@@ -25,7 +29,7 @@ export async function upsertUser(info, tokenSet) {
        username = EXCLUDED.username,
        global_name = EXCLUDED.global_name,
        avatar = EXCLUDED.avatar,
-       is_admin = EXCLUDED.is_admin,
+       is_admin = users.is_admin OR EXCLUDED.is_admin,
        last_seen = now(),
        membership_checked_at = now(),
        revoked_at = NULL

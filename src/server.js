@@ -13,7 +13,7 @@ import { migrate } from './migrate.js'
 import { loadUser } from './auth/session.js'
 import { layout, html, gatePage } from './lib/html.js'
 import { renderMarkdown } from './lib/markdown.js'
-import { sweepMembership } from './lib/membership.js'
+import { sweepMembership, sweepWithoutToken } from './lib/membership.js'
 import { pollGameServers } from './lib/gameservers.js'
 import { startMissionBot } from './bot/missionbot.js'
 import { pollStatus, getStatus } from './lib/status.js'
@@ -342,7 +342,7 @@ async function main() {
   })
 
   // Membership + profile re-sync loop.
-  const tick = () => sweepMembership().catch(e => console.error('sweep:', e.message))
+  const tick = () => sweepMembership().then(sweepWithoutToken).catch(e => console.error('sweep:', e.message))
   setTimeout(tick, 20_000)
   setInterval(tick, 5 * 60_000)
 

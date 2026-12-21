@@ -99,18 +99,6 @@ the member's normal Portal session. Positions are place names only, are kept in
 memory and never in the database, and are dropped when the member stops sharing
 or their launcher has been quiet for three minutes.
 
-### Star Citizen telemetry
-
-Members who switch telemetry on in the launcher have a short line posted for the
-guild when they join the 'verse, start or finish a quantum jump, and so on. The
-launcher sends each line to `POST /portal/api/telemetry` with the member's normal
-Portal session, and the Portal posts it in one channel through that channel's
-webhook (`TELEMETRY_WEBHOOK_URL`), just the line and its colour. The
-webhook address stays on the server: no launcher carries it. Lines are cut to
-size, cannot ping anyone or carry links, and are limited to a few every twenty
-seconds per member. Without `TELEMETRY_WEBHOOK_URL` the route answers 503 and
-nothing is posted.
-
 A position can also carry the ship the member is aboard with their seat in
 it, and, only if the member switched that on in their launcher, the contract
 they track (title, giver, objective, progress, time limit).
@@ -125,10 +113,28 @@ It also carries the rally points. A member sets one from the map with
 surface and a few words) and removes it with `DELETE`. There is one per member,
 kept in memory only, and it lapses after six hours.
 
+Members can also **pin** any spot on the maps (open space, a station, a point on
+a planet's surface) with a few words: `POST /portal/api/starmap/pins`, and
+`DELETE /portal/api/starmap/pins/:id` to take one off (its owner, or an admin).
+Pins are kept in the database (`map_pins`) until removed, at most 40 a member,
+and come back with `GET /portal/api/starmap` in their owner's colour.
+
 So that the map can find those places, the forms for an event's location and a
 mission's meet-up point suggest the names the map knows (`public/places.json`,
 made from the launcher's map data, loaded by `public/places.js` when the field
 is first used). Any other text is still accepted.
+
+### Star Citizen telemetry
+
+Members who switch telemetry on in the launcher have a short line posted for the
+guild when they join the 'verse, start or finish a quantum jump, and so on. The
+launcher sends each line to `POST /portal/api/telemetry` with the member's normal
+Portal session, and the Portal posts it in one channel through that channel's
+webhook (`TELEMETRY_WEBHOOK_URL`), just the line and its colour. The
+webhook address stays on the server: no launcher carries it. Lines are cut to
+size, cannot ping anyone or carry links, and are limited to a few every twenty
+seconds per member. Without `TELEMETRY_WEBHOOK_URL` the route answers 503 and
+nothing is posted.
 
 ### Member colours
 
@@ -140,6 +146,16 @@ member's name in that colour and rings their picture with it wherever they
 appear, and gives the same colour to the launcher for its star map.
 
 ### Admin
+
+Who is an admin comes two ways, and either is enough. **From the chat server**:
+its owner, anyone with the Staff badge, and anyone holding a server role with
+the Administrator permission is an admin of the Portal for as long as that
+lasts. The Portal's bot reads it at sign-in and at every membership check
+(`users.chat_admin`), so it follows the chat server both ways. (The chat
+server's own admin-panel rights are hidden from apps, so they cannot be used
+for this.) **Granted in the Portal**: "Make admin" on the Members page, and
+everyone in `PORTAL_ADMIN_IDS` at each sign-in (`users.is_admin`); that stays
+until "Remove admin".
 
 An admin area with a dashboard, forum category management, the game server list,
 the moderation log, and a member list where admins can grant or revoke admin and

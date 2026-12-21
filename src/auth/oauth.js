@@ -83,6 +83,64 @@ export async function isGuildMember(accessToken) {
   return Array.isArray(guilds) && guilds.some(g => g.id === config.guildId)
 }
 
+const STAFF_FLAG = 1 // the chat server's public "Staff" badge
+const ADMINISTRATOR = 8n // a server role's "Administrator" permission
+
+async function botGet(path) {
+  const res = await fetch(`${config.fluxerApiInternal}${path}`, {
+    headers: { authorization: `Bot ${config.bot.token}`, 'user-agent': config.userAgent, accept: 'application/json' },
+    signal: AbortSignal.timeout(15_000),
+  })
+  return res
+}
+
+// The guild's owner and the roles that carry Administrator: read with the bot, kept five minutes.
+let guildFacts = null
+async function guildByBot() {
+  if (guildFacts && Date.now() - guildFacts.at < 5 * 60_000) return guildFacts
+  try {
+    const res = await botGet(`/guilds/${config.guildId}`)
+    if (!res.ok) return null
+    const guild = await res.json()
+    const adminRoles = new Set((guild.roles ?? []).filter(r => {
+      try { return (BigInt(r.permissions) & ADMINISTRATOR) !== 0n } catch { return false }
+    }).map(r => String(r.id)))
+    guildFacts = { at: Date.now(), owner: String(guild.owner_id ?? ''), adminRoles }
+    return guildFacts
+  } catch {
+    return null
+  }
+}
+
+/**
+ * What the Portal's own bot can tell about someone, without their sign-in: whether they are in
+ * the guild, and whether the chat server makes them an admin (its owner, the Staff badge, or a
+ * server role with the Administrator permission). The chat server's own admin rights (its
+ * admin panel's ACLs) are hidden from apps on purpose, so they cannot be read here.
+ *
+ * Gives { member: true, chatAdmin: true | false | null }, { member: false }, or null when it
+ * cannot be told (no bot, or the chat server did not say). chatAdmin is null when only the
+ * role part could not be read: "not known", never "no".
+ */
+export async function memberByBot(userId) {
+  if (!config.bot.token) return null
+  try {
+    const res = await botGet(`/guilds/${config.guildId}/members/${userId}`)
+    if (res.status === 404) return { member: false }
+    if (!res.ok) return null
+    const member = await res.json()
+    if (((member.user?.flags ?? 0) & STAFF_FLAG) !== 0) return { member: true, chatAdmin: true }
+    const guild = await guildByBot()
+    if (!guild) return { member: true, chatAdmin: null }
+    const roles = Array.isArray(member.roles) ? member.roles.map(String) : []
+    return { member: true, chatAdmin: guild.owner === String(userId) || roles.some(id => guild.adminRoles.has(id)) }
+  } catch {
+    return null
+  }
+}
+
+export function forgetGuildFactsForTest() { guildFacts = null }
+
 export async function revoke(token) {
   try {
     await fetch(`${config.fluxerApiInternal}/oauth2/token/revoke`, {

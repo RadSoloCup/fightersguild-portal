@@ -3,6 +3,7 @@ import { many } from '../db.js'
 import { avatarUrl } from '../lib/html.js'
 import { colorOf } from '../lib/membercolor.js'
 import { setPosition, clearPosition, listPositions, TTL_MS, setRally, clearRally, listRallies } from '../lib/starmap.js'
+import { addPin, removePin, listPins, MAX_PINS_EACH } from '../lib/pins.js'
 
 // The guild star map, for the launcher: signed-in guild members only (the same session as
 // the rest of the portal). These answer in JSON, so they sit ahead of the sign-in page.
@@ -33,7 +34,32 @@ starmapRoutes.get('/', async c => {
     const m = members.get(r.id)
     return { ...r, name: m.global_name || m.username, color: colorOf(m.id) }
   })
-  return c.json({ you: String(c.get('user').id), ttl: TTL_MS / 1000, pilots, ops: await operations(), rallies })
+  // Pins: the spots members marked, each in its owner's colour. `mine` can be taken off by
+  // the member asking (their own, or any of them for an admin).
+  const user = c.get('user')
+  const now = Date.now()
+  const pins = (await listPins()).map(p => ({
+    id: String(p.id), by: String(p.user_id), name: p.global_name || p.username, color: colorOf(p.user_id),
+    sys: p.sys, body: p.body, x: Number(p.x), y: Number(p.y), near: p.near, label: p.label,
+    age: Math.max(0, Math.round((now - new Date(p.created_at).getTime()) / 1000)),
+    mine: String(p.user_id) === String(user.id), removable: String(p.user_id) === String(user.id) || !!user.admin,
+  }))
+  return c.json({ you: String(user.id), ttl: TTL_MS / 1000, pilots, ops: await operations(), rallies, pins })
+})
+
+// A pin: a spot a member marks on the maps, with a few words. Kept until it is taken off.
+starmapRoutes.post('/pins', async c => {
+  let body
+  try { body = await c.req.json() } catch { return c.json({ error: 'bad json' }, 400) }
+  const result = await addPin(c.get('user').id, body)
+  if (result === 'bad') return c.json({ error: 'bad' }, 400)
+  if (result === 'full') return c.json({ error: 'full', max: MAX_PINS_EACH }, 409)
+  return c.json(result, 201)
+})
+
+starmapRoutes.delete('/pins/:id', async c => {
+  const gone = await removePin(c.req.param('id'), c.get('user'))
+  return gone ? c.body(null, 204) : c.json({ error: 'not yours or not there' }, 404)
 })
 
 // A member's rally point: a place they mark for the guild to gather at. One each.

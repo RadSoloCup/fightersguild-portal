@@ -24,7 +24,7 @@ export async function issueSession(c, user) {
     uid: user.id,
     name: user.global_name || user.username,
     avatar: user.avatar || null,
-    admin: !!user.is_admin,
+    admin: !!(user.is_admin || user.chat_admin),
     iat: now,
     exp: now + config.session.ttlSeconds,
   })
@@ -44,7 +44,7 @@ export async function loadUser(c, next) {
     try {
       const p = await verify(raw)
       const row = await one(
-        'SELECT id, username, global_name, avatar, is_admin, revoked_at FROM users WHERE id = $1',
+        'SELECT id, username, global_name, avatar, is_admin, chat_admin, revoked_at FROM users WHERE id = $1',
         [p.uid],
       )
       if (row && !row.revoked_at) {
@@ -52,7 +52,7 @@ export async function loadUser(c, next) {
           id: row.id,
           name: row.global_name || row.username,
           avatar: row.avatar,
-          admin: row.is_admin,
+          admin: row.is_admin || row.chat_admin,
         })
         query('UPDATE users SET last_seen = now() WHERE id = $1', [row.id]).catch(() => {})
       } else {

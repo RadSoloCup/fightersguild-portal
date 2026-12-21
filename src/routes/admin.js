@@ -19,7 +19,7 @@ adminRoutes.get('/', async c => {
   const stats = await one(`
     SELECT
       (SELECT count(*) FROM users WHERE revoked_at IS NULL) AS members,
-      (SELECT count(*) FROM users WHERE is_admin) AS admins,
+      (SELECT count(*) FROM users WHERE is_admin OR chat_admin) AS admins,
       (SELECT count(*) FROM forum_threads WHERE deleted_at IS NULL) AS threads,
       (SELECT count(*) FROM forum_posts WHERE deleted_at IS NULL) AS posts,
       (SELECT count(*) FROM events WHERE cancelled = FALSE) AS events`)
@@ -262,7 +262,7 @@ adminRoutes.get('/users', async c => {
   const users = await many(`
     SELECT u.*,
       (SELECT count(*) FROM forum_posts p WHERE p.author_id = u.id AND p.deleted_at IS NULL) AS posts
-    FROM users u ORDER BY u.is_admin DESC, u.last_seen DESC LIMIT 500`)
+    FROM users u ORDER BY (u.is_admin OR u.chat_admin) DESC, u.last_seen DESC LIMIT 500`)
 
   return c.html(layout({
     title: 'Members', user, active: 'admin',
@@ -277,7 +277,8 @@ adminRoutes.get('/users', async c => {
                 <img src="${avatarUrl(u, 40)}" alt="" style="width:30px;height:30px;border-radius:50%;${ring(u.id)}">
                 <div>
                   <div class="title">${member(u.id, u.global_name || u.username)}
-                    ${u.is_admin ? html`<span class="pill interested">admin</span>` : ''}
+                    ${u.chat_admin ? html`<span class="pill interested" title="Admin by way of the chat server: its owner, the Staff badge, or a role with Administrator">admin · chat server</span>` : ''}
+                    ${u.is_admin ? html`<span class="pill interested" title="Admin granted here in the Portal">admin${u.chat_admin ? ' · granted here too' : ''}</span>` : ''}
                     ${u.revoked_at ? html`<span class="pill lock">revoked</span>` : ''}
                     ${u.id === user.id ? html`<span class="pill">you</span>` : ''}</div>
                   <div class="meta">@${u.username} · ${u.posts} posts · seen ${timeAgo(u.last_seen)}</div>
@@ -296,7 +297,10 @@ adminRoutes.get('/users', async c => {
             </div>
           </div>`)}
       </div>
-      <p class="dim" style="margin-top:12px">Admins in <code>PORTAL_ADMIN_IDS</code> are re-granted admin on every sign-in.</p>`,
+      <p class="dim" style="margin-top:12px">Admin comes two ways. <b>From the chat server</b>: its owner, anyone with
+        the Staff badge and anyone holding a server role with the Administrator permission is an admin here for as long
+        as that lasts (checked at sign-in and every few minutes). <b>Granted here</b>: "Make admin" above, and everyone
+        in <code>PORTAL_ADMIN_IDS</code> at each sign-in; that stays until "Remove admin".</p>`,
   }))
 })
 

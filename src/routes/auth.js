@@ -3,6 +3,7 @@ import { getCookie, setCookie } from 'hono/cookie'
 import { config } from '../config.js'
 import { layout, html } from '../lib/html.js'
 import { upsertUser, removeUserAccess } from '../lib/users.js'
+import { syncChatAdmin } from '../lib/membership.js'
 import { decryptToken } from '../lib/crypto.js'
 import { one } from '../db.js'
 import {
@@ -105,6 +106,8 @@ authRoutes.get('/callback', async c => {
   }
 
   const user = await upsertUser(info, tokenSet)
+  // Admin by way of the chat server (owner, Staff badge, an Administrator role): known at once.
+  try { await syncChatAdmin(user.id) } catch (e) { console.error('chat admin:', e.message) }
   await issueSession(c, user)
   return c.redirect(safeNext(flow.next))
 })
