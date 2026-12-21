@@ -3,8 +3,8 @@ import { config } from '../config.js'
 
 // Star Citizen telemetry from the launcher. A member who switched telemetry on has their
 // launcher hand each line here, signed in as themselves; the Portal puts it in the guild's
-// telemetry channel with the member's name under it. The channel's address (a webhook) is
-// known to the Portal alone, so no launcher ever carries it.
+// telemetry channel as it is: the line already names the pilot. The channel's address (a
+// webhook) is known to the Portal alone, so no launcher ever carries it.
 export const telemetryRoutes = new Hono()
 
 telemetryRoutes.use('*', async (c, next) => {
@@ -61,14 +61,9 @@ telemetryRoutes.post('/', async c => {
   if (!description) return c.json({ error: 'nothing to post' }, 400)
   const user = c.get('user')
   if (!allowed(String(user.id))) return c.json({ error: 'too fast' }, 429)
-  const name = cleanLine(String(user.name ?? '')).replace(/\n/g, ' ').slice(0, 64) || 'a guild member'
   const message = {
     username: 'Star Citizen Telemetry',
-    embeds: [{
-      description,
-      color: cleanColor(body.color),
-      footer: { text: `Star Citizen telemetry, shared by ${name} from the Fighters Guild Launcher` },
-    }],
+    embeds: [{ description, color: cleanColor(body.color) }],
     allowed_mentions: { parse: [] },
   }
   let res
