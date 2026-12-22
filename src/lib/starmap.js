@@ -1,8 +1,8 @@
 // The guild star map: where members who chose to share their location are in Star Citizen.
 //
 // The launcher of a member who switched location sharing on reports where they are (the
-// place names the game itself gives, nothing finer), the ship they sit in, and, when they
-// switched that on as well, the contract they track. Positions are held in memory only:
+// place names the game itself gives, nothing finer), the ship they sit in, and the
+// contract they track. Positions are held in memory only:
 // never written to the database, gone when the member stops sharing, leaves the game or
 // goes quiet for a few minutes, and gone when the portal restarts.
 //

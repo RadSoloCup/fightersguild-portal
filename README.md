@@ -100,8 +100,8 @@ memory and never in the database, and are dropped when the member stops sharing
 or their launcher has been quiet for three minutes.
 
 A position can also carry the ship the member is aboard with their seat in
-it, and, only if the member switched that on in their launcher, the contract
-they track (title, giver, objective, progress, time limit).
+it, and the contract they track (title, giver, objective, progress, time
+limit).
 
 The same answer carries what the guild has planned, for the map to flag: the
 events still to come and the open missions, each with its title, start time,
@@ -118,6 +118,15 @@ a planet's surface) with a few words: `POST /portal/api/starmap/pins`, and
 `DELETE /portal/api/starmap/pins/:id` to take one off (its owner, or an admin).
 Pins are kept in the database (`map_pins`) until removed, at most 40 a member,
 and come back with `GET /portal/api/starmap` in their owner's colour.
+
+And a member who needs a medic or a pick-up can raise a **rescue beacon** at
+any spot a pin can go, with a nine-line request (location detail, contact,
+patients by urgency, equipment, downed and walking, security, marking, patient
+status, hazards): `PUT /portal/api/starmap/beacon`. There is one per member (a
+new one replaces the old), kept in memory only; it is gone after two hours, or
+with `DELETE /portal/api/starmap/beacon` (the member's own) or
+`DELETE /portal/api/starmap/beacon/:id` (the one of that member: its owner, or
+an admin). Beacons come back with `GET /portal/api/starmap` as `beacons`.
 
 So that the map can find those places, the forms for an event's location and a
 mission's meet-up point suggest the names the map knows (`public/places.json`,

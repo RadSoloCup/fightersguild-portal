@@ -4,6 +4,7 @@ import { avatarUrl } from '../lib/html.js'
 import { colorOf } from '../lib/membercolor.js'
 import { setPosition, clearPosition, listPositions, TTL_MS, setRally, clearRally, listRallies } from '../lib/starmap.js'
 import { addPin, removePin, listPins, MAX_PINS_EACH } from '../lib/pins.js'
+import { setBeacon, clearBeacon, listBeacons } from '../lib/beacons.js'
 
 // The guild star map, for the launcher: signed-in guild members only (the same session as
 // the rest of the portal). These answer in JSON, so they sit ahead of the sign-in page.
@@ -21,7 +22,8 @@ starmapRoutes.use('*', async (c, next) => {
 starmapRoutes.get('/', async c => {
   const positions = listPositions()
   const marked = listRallies()
-  const ids = [...new Set([...positions, ...marked].map(p => p.id))]
+  const calls = listBeacons()
+  const ids = [...new Set([...positions, ...marked, ...calls].map(p => p.id))]
   const rows = ids.length
     ? await many('SELECT id, username, global_name, avatar FROM users WHERE id = ANY($1::text[]) AND revoked_at IS NULL', [ids])
     : []
@@ -44,7 +46,14 @@ starmapRoutes.get('/', async c => {
     age: Math.max(0, Math.round((now - new Date(p.created_at).getTime()) / 1000)),
     mine: String(p.user_id) === String(user.id), removable: String(p.user_id) === String(user.id) || !!user.admin,
   }))
-  return c.json({ you: String(user.id), ttl: TTL_MS / 1000, pilots, ops: await operations(), rallies, pins })
+  // Rescue beacons: who calls for help, where, and their nine lines. `removable`: the member
+  // asking may cancel it (their own, or any of them for an admin).
+  const beacons = calls.filter(b => members.has(b.id)).map(b => {
+    const m = members.get(b.id)
+    const mine = b.id === String(user.id)
+    return { ...b, name: m.global_name || m.username, mine, removable: mine || !!user.admin }
+  })
+  return c.json({ you: String(user.id), ttl: TTL_MS / 1000, pilots, ops: await operations(), rallies, pins, beacons })
 })
 
 // A pin: a spot a member marks on the maps, with a few words. Kept until it is taken off.
@@ -59,6 +68,23 @@ starmapRoutes.post('/pins', async c => {
 
 starmapRoutes.delete('/pins/:id', async c => {
   const gone = await removePin(c.req.param('id'), c.get('user'))
+  return gone ? c.body(null, 204) : c.json({ error: 'not yours or not there' }, 404)
+})
+
+// A rescue beacon: a spot a member marks when they need a medic or a pick-up, with a
+// nine-line request. One each; a new one replaces the old. Gone after two hours.
+starmapRoutes.put('/beacon', async c => {
+  let body
+  try { body = await c.req.json() } catch { return c.json({ error: 'bad json' }, 400) }
+  const result = setBeacon(c.get('user').id, body)
+  if (result === 'ok') return c.body(null, 204)
+  return c.json({ error: result }, result === 'full' ? 503 : 400)
+})
+
+// Cancel one: the member's own (no id), or the one of the member named (its owner, or an admin).
+starmapRoutes.delete('/beacon/:id?', c => {
+  const user = c.get('user')
+  const gone = clearBeacon(c.req.param('id') || user.id, user)
   return gone ? c.body(null, 204) : c.json({ error: 'not yours or not there' }, 404)
 })
 
