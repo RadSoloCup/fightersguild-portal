@@ -107,38 +107,7 @@
     })
   })
 
-  // ── mission role / ship builders: add / remove rows on the new-mission form
-  function wireSpecBuilder(rowsId, addId) {
-    const rows = document.getElementById(rowsId)
-    const add = document.getElementById(addId)
-    if (!rows || !add) return
-    add.addEventListener('click', () => {
-      const row = rows.firstElementChild.cloneNode(true)
-      row.querySelectorAll('input').forEach(i => {
-        if (i.type === 'hidden') i.value = 'new'
-        else if (i.type === 'number') i.value = '1'
-        else i.value = ''
-      })
-      row.querySelector('.spec-signed')?.remove()
-      rows.appendChild(row)
-      row.querySelector('input[type="text"]')?.focus()
-    })
-    rows.addEventListener('click', e => {
-      const b = e.target.closest('[data-role-remove]')
-      if (b && rows.children.length > 1) b.closest('.role-row').remove()
-    })
-  }
-  wireSpecBuilder('role-rows', 'role-add')
-  wireSpecBuilder('ship-rows', 'ship-add')
-
-  // ── mission complete: reveal AAR fields once an outcome is picked ─────────
-  const aar = document.getElementById('aar-fields')
-  if (aar) {
-    document.querySelectorAll('input[name="outcome"]').forEach(r =>
-      r.addEventListener('change', () => { aar.hidden = false }))
-  }
-
-  // ── front page check: "quantum drive calibration" (see src/lib/captcha.js) ─
+  // ── front page check: line up the marker (see src/lib/captcha.js) ─────────
   // Line the marker up with the ring, then the browser does a short proof of work.
   // Passing unlocks the sign-in and sign-up buttons (the server checks it too).
   const qd = document.getElementById('qd')
@@ -152,7 +121,7 @@
     const fresh = document.getElementById('qd-new')
     const actions = document.getElementById('gate-actions')
     const TOLERANCE = 3
-    const AIM = 'Slide the marker onto the ring to line up the jump.'
+    const AIM = 'Slide the marker onto the ring.'
     let challenge = null
     let busy = false
     let done = false
@@ -167,8 +136,8 @@
       qd.style.setProperty('--pos', Number(slider.value) / 100)
       qd.classList.toggle('near', onTarget())
       if (busy || done || !challenge) return
-      setState(onTarget() ? 'On the ring' : 'Awaiting input')
-      help.textContent = onTarget() ? 'Lined up. Let go to jump.' : AIM
+      setState(onTarget() ? 'On the ring' : 'Ready')
+      help.textContent = onTarget() ? 'Lined up. Let go.' : AIM
     }
 
     async function load(note) {
@@ -180,21 +149,21 @@
       fresh.hidden = true
       place()
       setMeter(0)
-      setState('Plotting route', 'busy')
+      setState('Loading', 'busy')
       try {
         const res = await fetch(url, { cache: 'no-store', credentials: 'same-origin' })
         if (!res.ok) throw new Error('HTTP ' + res.status)
         challenge = await res.json()
       } catch {
-        setState('No link', 'bad')
-        help.textContent = 'Could not reach the Operations Center. Check your connection, then ask for a new route.'
+        setState('No connection', 'bad')
+        help.textContent = 'Could not reach the site. Check your connection, then try another.'
         fresh.hidden = false
         return
       }
       qd.style.setProperty('--at', challenge.target / 100)
       ring.hidden = false
       slider.disabled = false
-      setState('Awaiting input')
+      setState('Ready')
       help.textContent = note || AIM
     }
 
@@ -214,15 +183,15 @@
       if (busy || done || !challenge) return
       if (!onTarget()) return
       if (!window.crypto || !crypto.subtle) {
-        setState('No secure link', 'bad')
+        setState('Not secure', 'bad')
         help.textContent = 'This check needs a secure (https) connection.'
         return
       }
       busy = true
       slider.disabled = true
       const sent = { token: challenge.token, position: Number(slider.value) }
-      setState('Spooling', 'busy')
-      help.textContent = 'Lined up. Spooling the quantum drive...'
+      setState('Checking', 'busy')
+      help.textContent = 'Lined up. Checking...'
       let out = null
       try {
         sent.number = await work(challenge, setMeter)
@@ -237,22 +206,22 @@
       if (out && out.ok) {
         done = true
         qd.classList.add('near')
-        setState('Clearance granted', 'ok')
-        help.textContent = 'You are cleared. Sign in or create an account below.'
+        setState('Passed', 'ok')
+        help.textContent = 'All good. Sign in or create an account below.'
         actions.classList.remove('locked')
         actions.querySelector('a')?.focus()
         return
       }
       const stale = out && ['expired', 'used', 'fast'].includes(out.reason)
-      await load(stale ? 'That route went stale. Here is a fresh one.' : 'Calibration failed. Try this new route.')
-      if (!stale) setState('Recalibrate', 'bad')
+      await load(stale ? 'That one timed out. Here is a fresh one.' : 'That did not work. Try this one.')
+      if (!stale) setState('Try again', 'bad')
     }
 
     slider.addEventListener('input', place)
     // "change" comes when the marker is let go (mouse, touch) and on every keyboard step.
     slider.addEventListener('change', () => {
       if (onTarget()) commit()
-      else if (!busy && !done && challenge) { setState('Off course', 'bad'); help.textContent = 'Not lined up yet. Put the marker on the ring.' }
+      else if (!busy && !done && challenge) { setState('Not on the ring', 'bad'); help.textContent = 'Not lined up yet. Put the marker on the ring.' }
     })
     fresh.addEventListener('click', () => load())
     load()

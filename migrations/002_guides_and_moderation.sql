@@ -4,8 +4,7 @@ INSERT INTO forum_categories (slug, name, description, position) VALUES
   ('guides', 'Guides', 'How-tos, references, and SOPs. Keep them evergreen.', 3)
 ON CONFLICT (slug) DO NOTHING;
 
--- push Star Citizen / Off-topic down so Guides sits after Recruitment
-UPDATE forum_categories SET position = 4 WHERE slug = 'star-citizen';
+-- push Off-topic down so Guides sits after Recruitment
 UPDATE forum_categories SET position = 5 WHERE slug = 'off-topic';
 
 CREATE TABLE IF NOT EXISTS mod_actions (

@@ -53,6 +53,10 @@ export const config = {
   // Portal admins (Fluxer user IDs, comma-separated). Full moderation rights.
   adminIds: (env.PORTAL_ADMIN_IDS || '').split(',').map(s => s.trim()).filter(Boolean),
 
+  // Forum categories to put away (slugs, comma-separated): they and their threads are not shown
+  // anywhere outside the admin pages. Nothing is deleted; take a slug off the list to have it back.
+  hiddenCategories: (env.HIDDEN_FORUM_CATEGORIES || '').split(',').map(s => s.trim()).filter(Boolean),
+
   // Uploaded forum images. Needs a writable volume in production.
   uploadDir: env.UPLOAD_DIR || '/data/uploads',
   uploadMaxBytes: Number(env.UPLOAD_MAX_BYTES || 8 * 1024 * 1024),
@@ -88,8 +92,6 @@ export const config = {
     forumChannelId: env.ANNOUNCE_FORUM_CHANNEL_ID || null,
     // Announce new events here.
     eventsChannelId: env.ANNOUNCE_EVENTS_CHANNEL_ID || null,
-    // Post missions to the board here (the sc-tools !sc job channel works too).
-    missionChannelId: env.MISSION_BOARD_CHANNEL_ID || null,
   },
 
   // Status board (Servers page). Extra guild bots to show, "Label:userId,Label:userId".
@@ -110,12 +112,6 @@ export const config = {
     // Fallback creator when the caller doesn't specify one — must be a user id
     // that has signed into the Portal at least once (FK to users.id).
     defaultCreatorId: env.EVENTS_INGEST_DEFAULT_CREATOR_ID || null,
-  },
-
-  // Star Citizen telemetry from members' launchers (routes/telemetry.js): the webhook of the
-  // channel the lines are posted in. A secret; without it the route answers 503.
-  telemetry: {
-    webhookUrl: /^https?:\/\//.test(env.TELEMETRY_WEBHOOK_URL || '') ? env.TELEMETRY_WEBHOOK_URL : null,
   },
 
   userAgent: env.USER_AGENT || 'fightersguild-portal (+https://github.com/RadSoloCup/fightersguild-portal)',

@@ -60,7 +60,6 @@ export function layout({ title, user, active = '', flash, body, bare = false }) 
   const nav = [
     ['', 'Home', B || '/'],
     ['forum', 'Forum', `${B}/forum`],
-    ['missions', 'Missions', `${B}/missions`],
     ['events', 'Events', `${B}/events`],
     ['servers', 'Servers', `${B}/servers`],
     // Outside the base path and outside the auth gate: /minecraft is a
@@ -96,7 +95,7 @@ export function layout({ title, user, active = '', flash, body, bare = false }) 
   ${flash ? html`<div class="notice ${flash.error ? 'error' : ''}">${flash.text}</div>` : ''}
   ${body}
 </main>
-<footer class="foot">Fighters Guild · Operations Center ·
+<footer class="foot">Fighters Guild ·
   <a href="${config.fluxerPublic}">back to chat</a> ·
   <a href="${config.sourceUrl}" rel="noopener">source (AGPL-3.0)</a></footer>
 <script src="${B}/static/portal.js" defer></script>
@@ -116,7 +115,7 @@ export function gatePage({ verified = false, next = '', registration = null } = 
     title: 'Sign in', user: null, bare: true,
     body: html`
       <div class="gate stack">
-        <h1>Operations Center</h1>
+        <h1>Fighters Guild</h1>
         <p class="muted">This is a private space for <strong>Fighters Guild</strong> members.
           Sign in with the account you use on the <strong>Fighters Guild chat server</strong>
           (our self-hosted Fluxer) to continue.</p>
@@ -124,20 +123,20 @@ export function gatePage({ verified = false, next = '', registration = null } = 
         ${verified ? '' : html`
         <section class="qd" id="qd" data-captcha="${B}/auth/captcha" aria-labelledby="qd-title">
           <header class="qd-head">
-            <span class="qd-tag">Identity check</span>
+            <span class="qd-tag">Quick check</span>
             <span class="qd-state" id="qd-state">Standing by</span>
           </header>
-          <h2 id="qd-title">Quantum drive calibration</h2>
-          <p class="qd-help" id="qd-help">Slide the marker onto the ring to line up the jump.</p>
+          <h2 id="qd-title">Line up the marker</h2>
+          <p class="qd-help" id="qd-help">Slide the marker onto the ring.</p>
           <div class="qd-track">
             <span class="qd-ring" id="qd-ring" hidden></span>
             <span class="qd-fill" id="qd-fill"></span>
             <input type="range" id="qd-slider" min="0" max="100" step="0.5" value="0" disabled
-              aria-label="Calibration marker" aria-describedby="qd-help">
+              aria-label="Marker" aria-describedby="qd-help">
           </div>
           <div class="qd-foot">
             <span class="qd-meter"><span id="qd-meter-fill"></span></span>
-            <button type="button" class="qd-new" id="qd-new" hidden>New route</button>
+            <button type="button" class="qd-new" id="qd-new" hidden>Try another</button>
           </div>
           <noscript><p class="notice error">This check needs JavaScript. Turn it on for this site, then reload.</p></noscript>
         </section>`}
@@ -147,15 +146,15 @@ export function gatePage({ verified = false, next = '', registration = null } = 
           ${signup ? html`<a class="btn ghost" href="${B}/auth/register${q}">Create an account</a>` : ''}
         </div>
         <p class="dim gate-note">
-          ${verified ? html`<span class="gate-ok">Clearance granted.</span> ` : ''}You'll be sent to <code>${host}</code> to ${signup ? 'sign in or sign up' : 'authorise'}.
+          ${verified ? html`<span class="gate-ok">Check passed.</span> ` : ''}You'll be sent to <code>${host}</code> to ${signup ? 'sign in or sign up' : 'authorise'}.
           ${registration === 'approval' ? html`<br>New accounts are checked by an officer before they are let in.` : ''}
         </p>
 
         <aside class="gate-launcher" aria-label="Fighters Guild Launcher">
           <div>
             <strong>Fighters Guild Launcher</strong>
-            <span class="dim">The Operations Center, the guild star map and opt-in telemetry for Star Citizen,
-              plus the Minecraft modpack, in one app for Windows.</span>
+            <span class="dim">Installs the guild's Minecraft modpack and keeps it up to date, with shader and
+              resource packs and a live map of the server. For Windows.</span>
           </div>
           <a class="btn ghost" href="${config.launcherUrl}">Download</a>
         </aside>

@@ -1,7 +1,7 @@
 import { many } from '../db.js'
 
-// Every member has a colour of their own. The portal shows it wherever it shows the member,
-// and the launcher's star map uses the same one. users.color_index is handed out in joining
+// Every member has a colour of their own, shown wherever the portal shows the member.
+// users.color_index is handed out in joining
 // order (migration 010); the colour is that many steps round the colour wheel by the golden
 // angle, which keeps members who joined one after another far apart, however many there are.
 const GOLDEN_ANGLE = 137.50776405

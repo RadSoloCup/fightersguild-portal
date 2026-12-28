@@ -15,7 +15,7 @@ import { layout, html, gatePage } from './lib/html.js'
 import { renderMarkdown } from './lib/markdown.js'
 import { sweepMembership, sweepWithoutToken } from './lib/membership.js'
 import { pollGameServers } from './lib/gameservers.js'
-import { startMissionBot } from './bot/missionbot.js'
+import { startGateway } from './bot/client.js'
 import { pollStatus, getStatus } from './lib/status.js'
 import { setCrosstalkStatus } from './lib/crosstalkStatus.js'
 import { announceEvent } from './bot/announce.js'
@@ -25,10 +25,7 @@ import { registrationMode } from './lib/registration.js'
 import { forumRoutes } from './routes/forum.js'
 import { eventRoutes } from './routes/events.js'
 import { serverRoutes } from './routes/servers.js'
-import { missionRoutes } from './routes/missions.js'
 import { adminRoutes } from './routes/admin.js'
-import { starmapRoutes } from './routes/starmap.js'
-import { telemetryRoutes } from './routes/telemetry.js'
 import { loadColors, freshColors } from './lib/membercolor.js'
 
 const B = config.basePath
@@ -51,7 +48,7 @@ app.use(`${B}/static/*`, serveStatic({
   rewriteRequestPath: p => p.replace(`${B}/static`, ''),
 }))
 
-// Uploaded forum/mission images.
+// Uploaded forum images.
 app.get(`${B}/uploads/:name`, async c => {
   const name = c.req.param('name')
   if (!/^[\w.-]+\.(png|jpe?g|gif|webp)$/i.test(name)) return c.notFound()
@@ -281,11 +278,6 @@ portal.use('*', async (c, next) => {
   await next()
 })
 
-// The launcher's star map and telemetry talk JSON: their routes answer for themselves (401
-// when not signed in), ahead of the sign-in page below.
-portal.route('/api/starmap', starmapRoutes)
-portal.route('/api/telemetry', telemetryRoutes)
-
 // Auth gate: nothing under /portal is visible without a signed-in guild member.
 // Only the /auth/* flow is open.
 portal.use('*', async (c, next) => {
@@ -304,7 +296,6 @@ portal.use('*', async (c, next) => {
 portal.route('/auth', authRoutes)
 portal.route('/servers', serverRoutes)
 portal.route('/forum', forumRoutes)
-portal.route('/missions', missionRoutes)
 portal.route('/events', eventRoutes)
 portal.route('/admin', adminRoutes)
 portal.route('/', homeRoutes)
@@ -351,8 +342,8 @@ async function main() {
   setTimeout(pollServers, 8_000)
   setInterval(pollServers, 2 * 60_000)
 
-  // Mission board: listen for `!mission` in the Fluxer channel.
-  startMissionBot()
+  // The bot's link to the chat server: the status board reads who is up from it.
+  startGateway()
 
   // Service + bot status board (Servers page).
   const pollSvc = () => pollStatus().catch(e => console.error('status poll:', e.message))

@@ -1,8 +1,8 @@
 import { EventEmitter } from 'node:events'
 import { config } from '../config.js'
 
-// Minimal Fluxer gateway client — just enough to receive MESSAGE_CREATE for the
-// mission board. Discord-wire-compatible opcodes. No voice, no presence.
+// Minimal Fluxer gateway client: just enough to stay connected and read who is
+// online, for the status board. Discord-wire-compatible opcodes. No voice, no presence.
 const OP = {
   DISPATCH: 0, HEARTBEAT: 1, IDENTIFY: 2, RESUME: 6, RECONNECT: 7,
   INVALID_SESSION: 9, HELLO: 10, HEARTBEAT_ACK: 11,

@@ -1,6 +1,6 @@
-/* Fighters Guild Portal — RSI Blue.
-   Deep navy surfaces, cool light text, cyan accents. Matches the Fluxer
-   "RSI Blue" theme and the Star Citizen launcher. */
+/* Fighters Guild Portal: the blue theme.
+   Deep navy surfaces, cool light text, cyan accents. Matches the chat
+   server's blue theme and the guild's launcher. */
 
 :root {
   --bg-0: hsl(214, 32%, 4.4%);
@@ -248,30 +248,6 @@ button.ok { color: var(--success) !important; border-color: hsla(155,64%,44%,.5)
 }
 .server-card > *:not(.server-hero) { position: relative; z-index: 1; }
 
-/* ── mission crew roster + role builder ────────────────────────────────── */
-.role-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-.role-row:first-child { margin-top: 0; }
-.role-row input[type="text"] { flex: 1; }
-.role-row input[type="number"] { width: 74px; text-align: center; }
-
-.roster { display: flex; flex-direction: column; }
-.roster-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
-.roster-row:first-child { border-top: 0; padding-top: 0; }
-.roster-name { font-weight: 650; color: var(--text-1); min-width: 120px; }
-.roster-count { font-family: var(--mono); font-size: .82rem; color: var(--text-3); }
-.roster-members { display: flex; align-items: center; gap: 10px; flex: 1; flex-wrap: wrap; min-width: 120px; }
-.roster-member { display: inline-flex; align-items: center; gap: 5px; }
-.roster-member img { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); }
-.roster-member .who { font-size: .82rem; color: var(--text-2); }
-.ship-tags { display: inline-flex; gap: 3px; flex-wrap: wrap; }
-.ship-tag { font-size: .7rem; padding: 1px 6px; border-radius: 4px; background: var(--bg-hover);
-  border: 1px solid var(--border); color: var(--text-2); }
-.ship-mine { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
-.ship-picker { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.ship-check { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem;
-  color: var(--text-1); text-transform: none; letter-spacing: 0; }
-.ship-check input { width: auto; }
-
 /* ── service / bot status board ────────────────────────────────────────── */
 .status-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; font-size: .92rem; }
 .status-row + .status-row { border-top: 1px solid var(--border); }
@@ -313,7 +289,7 @@ footer.foot { max-width: var(--maxw); margin: 0 auto; padding: 30px 20px; color:
 .gate-launcher .btn { flex-shrink: 0; }
 .in-launcher .gate-launcher, .in-launcher .get-launcher { display: none; }
 
-/* "Quantum drive calibration": the guild's own captcha (src/lib/captcha.js).
+/* "Line up the marker": the guild's own captcha (src/lib/captcha.js).
    --at is where the ring sits and --pos where the marker is, both 0..1. */
 .qd {
   --qd-thumb: 26px; --at: .5; --pos: 0;

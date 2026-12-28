@@ -135,7 +135,7 @@ function notMemberPage(c) {
   return layout({
     title: 'Members only', user: null,
     body: html`<div class="stack"><h1>Members only</h1>
-      <p class="muted">The Operations Center is for members of the <strong>Fighters Guild</strong> chat server.
+      <p class="muted">This site is for members of the <strong>Fighters Guild</strong> chat server.
       Your account isn't in that server yet.</p>
       <p><a class="btn ghost" href="${config.fluxerPublic}">Open the chat server</a></p></div>`,
   })

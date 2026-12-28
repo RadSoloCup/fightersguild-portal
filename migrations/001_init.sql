@@ -93,9 +93,7 @@ CREATE TABLE event_rsvps (
 -- Seed a starting set of forum categories.
 INSERT INTO forum_categories (slug, name, description, position) VALUES
   ('announcements', 'Announcements', 'Official guild news. Admins post, everyone reads.', 0),
-  ('operations',    'Operations',    'Planning ops, fleet movements, after-action reports.', 1),
   ('recruitment',   'Recruitment',   'Looking for members, looking for a guild.', 2),
-  ('star-citizen',  'Star Citizen',  'Patch talk, ship builds, the &lsquo;verse in general.', 3),
   ('off-topic',     'Off-topic',     'Everything else.', 4);
 
 UPDATE forum_categories SET locked = TRUE WHERE slug = 'announcements';

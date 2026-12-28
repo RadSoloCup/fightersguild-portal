@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     env_file: ./portal.env
     volumes:
-      - portal-data:/data          # uploaded forum/mission images (/data/uploads)
+      - portal-data:/data          # uploaded forum images (/data/uploads)
                                     # + launcher distribution files (/data/launcher-downloads)
       # Minecraft player stats for the weekly leaderboard (read-only)
       - /mnt/user/appdata/ftbdirewolf20_120/fightersguild/stats:/mnt/mcstats/stats:ro

@@ -28,6 +28,19 @@ function mdEditor(label, { value = '', name = 'body', max = 20000 } = {}) {
 export const forumRoutes = new Hono()
 const B = config.basePath
 
+// A category that is put away (HIDDEN_FORUM_CATEGORIES) answers as if it were not there, and so
+// does every thread in it, whatever is asked of them.
+forumRoutes.use('/c/:slug/*', async (c, next) => (config.hiddenCategories.includes(c.req.param('slug')) ? c.notFound() : next()))
+const threadShown = async (c, next) => {
+  const id = Number(c.req.param('id'))
+  if (config.hiddenCategories.length && Number.isInteger(id)) {
+    const cat = await one('SELECT c.slug FROM forum_threads t JOIN forum_categories c ON c.id = t.category_id WHERE t.id = $1', [id])
+    if (cat && config.hiddenCategories.includes(cat.slug)) return c.notFound()
+  }
+  return next()
+}
+forumRoutes.use('/t/:id/*', threadShown)
+
 const MAX_TITLE = 140
 const MAX_BODY = 20_000
 
@@ -39,7 +52,8 @@ forumRoutes.get('/', async c => {
       (SELECT count(*) FROM forum_threads t WHERE t.category_id = c.id AND t.deleted_at IS NULL) AS thread_count,
       (SELECT max(t.last_post_at) FROM forum_threads t WHERE t.category_id = c.id AND t.deleted_at IS NULL) AS last_activity
     FROM forum_categories c
-    ORDER BY c.position, c.id`)
+    WHERE c.slug <> ALL($1)
+    ORDER BY c.position, c.id`, [config.hiddenCategories])
 
   return c.html(layout({
     title: 'Forum', user, active: 'forum',
@@ -209,7 +223,7 @@ forumRoutes.get('/t/:id/:slug?', async c => {
     ORDER BY p.created_at`, [id])
 
   const cats = user?.admin
-    ? await many('SELECT id, name FROM forum_categories ORDER BY position, id')
+    ? await many('SELECT id, name FROM forum_categories WHERE slug <> ALL($1) ORDER BY position, id', [config.hiddenCategories])
     : []
 
   if (user && posts.length) {

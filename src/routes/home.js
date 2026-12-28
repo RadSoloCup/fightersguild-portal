@@ -9,13 +9,6 @@ const B = config.basePath
 homeRoutes.get('/', async c => {
   const user = c.get('user')
 
-  const missions = await many(`
-    SELECT m.id, m.title, m.mission_type, m.role, m.pay, m.launch_at, m.created_at, m.creator_id,
-      u.username, u.global_name
-    FROM missions m JOIN users u ON u.id = m.creator_id
-    WHERE m.status = 'open'
-    ORDER BY m.launch_at NULLS LAST, m.created_at DESC LIMIT 5`)
-
   const events = await many(`
     SELECT e.id, e.title, e.starts_at, e.location,
       (SELECT count(*) FROM event_rsvps r WHERE r.event_id = e.id AND r.status = 'going') AS going
@@ -30,8 +23,8 @@ homeRoutes.get('/', async c => {
     FROM forum_threads t
     JOIN forum_categories c ON c.id = t.category_id
     JOIN users u ON u.id = t.author_id
-    WHERE t.deleted_at IS NULL
-    ORDER BY t.last_post_at DESC LIMIT 8`)
+    WHERE t.deleted_at IS NULL AND c.slug <> ALL($1)
+    ORDER BY t.last_post_at DESC LIMIT 8`, [config.hiddenCategories])
 
   return c.html(layout({
     title: '', user, active: '',
@@ -39,28 +32,15 @@ homeRoutes.get('/', async c => {
       <div class="stack">
         <div class="card spread home-top">
           <div>
-            <h1 style="margin-bottom:.2em">Operations Center</h1>
+            <h1 style="margin-bottom:.2em">Fighters Guild</h1>
             <p class="muted" style="margin:0">
               ${user ? html`Signed in as <strong>${user.name}</strong>.`
                      : html`<a href="${B}/auth/login">Sign in</a> to post.`}
             </p>
           </div>
           <a class="btn ghost get-launcher" href="${config.launcherUrl}"
-            title="The Operations Center, the guild star map and telemetry in one app for Windows">Download the launcher</a>
+            title="Installs the guild's Minecraft modpack and keeps it up to date. For Windows">Download the launcher</a>
         </div>
-
-        <div class="spread"><h2>Open missions</h2><a class="dim" href="${B}/missions">Mission board →</a></div>
-        ${missions.length === 0
-          ? html`<div class="empty">No open missions.${user ? html` <a href="${B}/missions/new">Post one</a>.` : ''}</div>`
-          : html`<div class="list">${missions.map(m => {
-              const bits = [m.mission_type, m.role && `crew: ${m.role}`, m.pay && `pay: ${m.pay}`].filter(Boolean)
-              return html`<a class="list-item" href="${B}/missions/${m.id}">
-                <div class="spread">
-                  <div><div class="title">${m.title}</div>
-                    <div class="meta">${bits.join(' · ')}${bits.length ? ' · ' : ''}by ${member(m.creator_id, m.global_name || m.username)}</div></div>
-                  <div class="meta" style="text-align:right">${m.launch_at ? fmtDate(m.launch_at) : timeAgo(m.created_at)}</div>
-                </div></a>`
-            })}</div>`}
 
         <div class="spread" style="margin-top:10px"><h2>Next up</h2><a class="dim" href="${B}/events">All events →</a></div>
         ${events.length === 0

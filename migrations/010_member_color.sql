@@ -6,8 +6,7 @@ UPDATE users u SET color_index = r.n
 FROM (SELECT id, row_number() OVER (ORDER BY created_at, id) - 1 AS n FROM users) r
 WHERE r.id = u.id;
 
--- New members: the next number, whichever way the row is created (sign-in or the mission
--- bot). The lock keeps two people who join in the same moment from sharing one.
+-- New members: the next number. The lock keeps two people who join in the same moment from sharing one.
 CREATE FUNCTION users_assign_color() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.color_index IS NULL THEN

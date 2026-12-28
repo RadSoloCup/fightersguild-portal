@@ -3,7 +3,7 @@ import { renderMarkdown } from './markdown.js'
 import { slugify } from './slug.js'
 
 // Create a thread + its opening post in one transaction. Shared by the forum
-// routes and by automated posts (e.g. mission after-action reports).
+// routes and by automated posts.
 // Returns the thread row, or null if the category slug is unknown.
 export async function createThread({ authorId, categorySlug, title, body, pinned = false }) {
   const cat = await one('SELECT id FROM forum_categories WHERE slug = $1', [categorySlug])

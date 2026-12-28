@@ -69,13 +69,11 @@ eventRoutes.get('/new', requireAuth, c => {
           <div class="field" style="flex:1"><label>Starts</label><input type="datetime-local" name="starts_at" required></div>
           <div class="field" style="flex:1"><label>Ends (optional)</label><input type="datetime-local" name="ends_at"></div>
         </div>
-        <div class="field"><label>Location / voice channel (optional)</label><input type="text" name="location" maxlength="200" data-places autocomplete="off">
-          <span class="dim" style="font-size:.78rem">a place the star map knows (start typing for suggestions) puts a flag on it</span></div>
+        <div class="field"><label>Location / voice channel (optional)</label><input type="text" name="location" maxlength="200"></div>
         <div class="field"><label>Details — markdown</label><textarea name="body" maxlength="${MAX_BODY}"></textarea></div>
         <div class="btn-row"><button class="btn" type="submit">Create event</button>
           <a class="btn ghost" href="${B}/events">Cancel</a></div>
       </form>
-      <script src="${B}/static/places.js" defer></script>
       <p class="dim" style="margin-top:10px">Times are read in your browser's timezone.</p>`,
   }))
 })

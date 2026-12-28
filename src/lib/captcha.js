@@ -1,4 +1,4 @@
-// The check on the front page ("Quantum drive calibration"): a small, self-contained
+// The check on the front page ("Line up the marker"): a small, self-contained
 // captcha in the guild's own style. Nothing is loaded from, or sent to, anyone else.
 //
 // Two parts, both needed:

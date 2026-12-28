@@ -1,5 +1,5 @@
 import { config } from '../config.js'
-import { gateway } from '../bot/missionbot.js'
+import { gateway } from '../bot/client.js'
 import { crosstalkRows } from './crosstalkStatus.js'
 
 // Lightweight status board for the Servers page: the Fluxer stack's services
