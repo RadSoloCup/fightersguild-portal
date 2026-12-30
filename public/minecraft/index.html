@@ -53,6 +53,34 @@
   .top h1 { margin: 0; font-size: clamp(30px, 5vw, 46px); font-weight: 900; color: var(--text-0); letter-spacing: -0.01em; }
   .top p { max-width: 560px; margin: 16px auto 0; color: var(--text-2); font-size: 15.5px; }
 
+  .server-notice {
+    padding: 13px 20px;
+    text-align: center;
+    font-size: 15px;
+    color: var(--text-0);
+    background: hsl(0, 55%, 26%);
+    border-bottom: 1px solid hsl(0, 65%, 45%);
+  }
+
+  .status-card {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 30px;
+    text-align: center;
+    color: var(--text-1);
+    background: hsla(213, 34%, 9.2%, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .status-card h2 { margin: 0 0 14px; font-size: 15px; color: var(--text-2); }
+  .status-now { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 30px; font-weight: 900; color: var(--text-0); }
+  .status-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--text-3); }
+  .status-dot.online { background: var(--success); }
+  .status-dot.offline { background: hsl(0, 75%, 60%); }
+  .status-dot.starting { background: hsl(38, 92%, 65%); }
+  .status-card p { margin: 14px 0 0; }
+  .status-card .meta { color: var(--text-2); font-size: 13.5px; }
+
   .tabbar {
     display: flex;
     justify-content: center;
@@ -137,26 +165,6 @@
   .dl-link-centered { text-align: center; }
   .dl-note { display: block; margin-top: 4px; text-align: center; color: var(--text-3); font-size: 12.5px; font-style: italic; }
 
-  .known-issues {
-    max-width: 640px;
-    margin: 24px auto 0;
-    text-align: left;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px 26px;
-  }
-  .known-issues h4 {
-    margin: 0 0 12px;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: hsl(38, 92%, 65%);
-  }
-  .known-issues ul { margin: 0; padding-left: 18px; }
-  .known-issues li { font-size: 14px; color: var(--text-2); margin-bottom: 8px; line-height: 1.5; }
-  .known-issues li:last-child { margin-bottom: 0; }
 
   /* Install guide tab */
   .guide-intro { max-width: 680px; margin: 0 auto 28px; padding: 24px 30px; text-align: center; color: var(--text-1); font-size: 15px; background: hsla(213, 34%, 9.2%, 0.94); border: 1px solid var(--border); border-radius: 14px; }
@@ -254,19 +262,6 @@
   .rp-heading { margin: 26px 0 12px; font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); }
   .rp-page { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--cyan); text-decoration: none; }
   .rp-page:hover { text-decoration: underline; }
-  #panel-map { padding: 20px 0 0; }
-  .map-frame { width: 100vw; margin-left: calc(50% - 50vw); background: #000; }
-  .map-frame iframe { display: block; width: 100%; height: calc(100vh - 210px); min-height: 520px; border: 0; }
-  .lb-tabs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 16px; }
-  .lb-tabs button { background: hsla(213, 34%, 9.2%, 0.94); border: 1px solid var(--border); border-radius: 8px; color: var(--text-1); font-family: var(--font); font-size: 13.5px; font-weight: 700; padding: 9px 16px; cursor: pointer; }
-  .lb-tabs button.active { border-color: var(--border-hi); color: var(--text-0); }
-  .lb-card { background: hsla(213, 34%, 9.2%, 0.94); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; max-width: 760px; margin: 0 auto; }
-  .lb-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-  .lb-table th, .lb-table td { text-align: left; padding: 11px 18px; border-bottom: 1px solid var(--border); color: var(--text-1); }
-  .lb-table th { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
-  .lb-table td.rank { width: 48px; color: var(--cyan); font-weight: 700; }
-  .lb-table td.value { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-0); font-weight: 600; }
-  .lb-table th.value { text-align: right; }
   .empty { text-align: center; padding: 60px 20px; color: var(--text-3); }
 
   footer { margin-top: 20px; padding: 40px 20px 60px; text-align: center; border-top: 1px solid var(--border); color: var(--text-3); font-size: 13.5px; }
@@ -275,6 +270,7 @@
 </style>
 </head>
 <body>
+  <div class="server-notice" id="server-notice" role="status" hidden><strong>The Minecraft server is offline.</strong> <span id="notice-reason"></span> Message an admin to bring it back up.</div>
 
   <div class="top">
     <div class="eyebrow">Fighters Guild</div>
@@ -289,8 +285,7 @@
     <button data-tab="keybinds">Keybinds</button>
     <button data-tab="shaders">Shaders</button>
     <button data-tab="resourcepacks">Resource Packs</button>
-    <button data-tab="map">Map</button>
-    <button data-tab="leaderboard">Leaderboard</button>
+    <button data-tab="status">Status</button>
   </div>
 
   <div class="wrap">
@@ -309,20 +304,8 @@
           <a href="https://www.minecraft.net/en-us/download" target="_blank" rel="noopener" class="dl-link-centered">Get the official Minecraft Launcher here.</a>
           <span class="dl-note">You need the "Windows Legacy" Launcher at the bottom of that page.</span>
         </div>
-        <div class="dl-req">
-          <strong>On Linux or Mac?</strong> Grab the modpack instead of the Windows launcher.
-          <a href="/extras/FightersGuild-1.4.0.zip" class="dl-link-centered">Download the modpack</a>
-          <span class="dl-note">Works with PrismLauncher and other CurseForge-format launchers.</span>
-        </div>
       </div>
 
-      <div class="known-issues">
-        <h4>Known Issues</h4>
-        <ul>
-          <li>The Fighters Guild Launcher is still in beta, this is a rough first release.</li>
-          <li>Any issues, please drop them in the Minecraft General channel on Discord.</li>
-        </ul>
-      </div>
     </div>
 
     <div class="panel" id="panel-install-guide" hidden>
@@ -741,25 +724,14 @@
       </div>
     </div>
 
-    <div class="panel" id="panel-map" hidden>
-      <div class="map-frame">
-        <iframe src="/minecraft/map/index.html" title="Fighters Guild server map" loading="lazy"></iframe>
+    <div class="panel" id="panel-status" hidden>
+      <div class="status-card">
+        <h2>Minecraft server</h2>
+        <div class="status-now"><span class="status-dot" id="status-dot"></span><span id="status-word">Checking...</span></div>
+        <p id="status-reason" hidden></p>
+        <p id="status-admin" hidden>Message an admin to bring it back up.</p>
+        <p class="meta" id="status-meta" hidden></p>
       </div>
-    </div>
-
-    <div class="panel" id="panel-leaderboard" hidden>
-      <div class="guide-intro">
-        <h2>Leaderboard</h2>
-        <p id="lb-updated">Top players across the server. Updated weekly.</p>
-      </div>
-      <div class="lb-tabs" id="lb-metrics">
-        <button data-metric="playtime" class="active">Playtime</button>
-        <button data-metric="deaths">Deaths</button>
-        <button data-metric="kills">Mob kills</button>
-        <button data-metric="mined">Blocks mined</button>
-        <button data-metric="distance">Distance</button>
-      </div>
-      <div class="lb-card"><table class="lb-table"><thead><tr><th>#</th><th>Player</th><th id="lb-value-head">Playtime</th></tr></thead><tbody id="lb-body"></tbody></table><div class="empty" id="lb-empty" hidden>No stats yet.</div></div>
     </div>
 
     <div class="panel" id="panel-keybinds" hidden>
@@ -784,7 +756,9 @@
 
 <script>
 (function () {
-  var TABS = ['download', 'install-guide', 'updates', 'mods', 'keybinds', 'shaders', 'resourcepacks', 'map', 'leaderboard']
+  // The launcher's map has an 'Open in browser' button that comes here.
+  if (location.hash === '#map') { location.replace('/minecraft/map/index.html'); return }
+  var TABS = ['download', 'install-guide', 'updates', 'mods', 'keybinds', 'shaders', 'resourcepacks', 'status']
   var buttons = document.querySelectorAll('.tabbar button')
   var panels = {}
   TABS.forEach(function (t) { panels[t] = document.getElementById('panel-' + t) })
@@ -809,6 +783,30 @@
     d.textContent = s == null ? '' : s
     return d.innerHTML
   }
+
+  // Server status: the Status tab, and a notice on every tab while the server is offline
+  var STATUS_WORDS = { online: 'Online', offline: 'Offline', starting: 'Starting' }
+  function statusEl(id) { return document.getElementById('status-' + id) }
+  function statusText(id, text) { statusEl(id).textContent = text; statusEl(id).hidden = !text }
+  function showStatus(s) {
+    var known = STATUS_WORDS[s.status]
+    document.getElementById('notice-reason').textContent = s.reason || ''
+    document.getElementById('server-notice').hidden = s.status !== 'offline'
+    statusEl('dot').className = 'status-dot' + (known ? ' ' + s.status : '')
+    statusEl('word').textContent = known || 'Unknown'
+    statusText('reason', known ? s.reason || '' : 'The status could not be checked right now.')
+    statusEl('admin').hidden = s.status !== 'offline'
+    var meta = []
+    if (known && s.since) meta.push('Since ' + new Date(s.since).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))
+    if (s.status === 'online' && s.playersOnline != null) meta.push(s.playersOnline + ' of ' + s.playersMax + ' players on')
+    statusText('meta', meta.join(' \u00b7 '))
+  }
+  function checkServer() {
+    fetch('/minecraft/status.json', { cache: 'no-store' }).then(function (r) { return r.json() }).then(showStatus)
+      .catch(function () { showStatus({ status: 'unknown' }) })
+  }
+  checkServer()
+  setInterval(checkServer, 60000)
 
   // Updates (blog style)
   var updatesList = document.getElementById('updates-list')
@@ -873,43 +871,6 @@
       return (k.modName && k.modName.toLowerCase().indexOf(q) !== -1) || (k.action && k.action.toLowerCase().indexOf(q) !== -1) || (k.key && k.key.toLowerCase().indexOf(q) !== -1)
     }))
   })
-
-  var lbBody = document.getElementById('lb-body')
-  var lbEmpty = document.getElementById('lb-empty')
-  var lbHead = document.getElementById('lb-value-head')
-  var lbUpdated = document.getElementById('lb-updated')
-  var lbData = null, lbMetric = 'playtime'
-  var LB_LABELS = { playtime: 'Playtime', deaths: 'Deaths', kills: 'Mob kills', mined: 'Blocks mined', distance: 'Distance' }
-  function fmtDuration(sec) {
-    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60)
-    if (h >= 24) return Math.floor(h / 24) + 'd ' + (h % 24) + 'h'
-    return h ? h + 'h ' + m + 'm' : m + 'm'
-  }
-  function fmtValue(metric, v) {
-    if (metric === 'playtime') return fmtDuration(v)
-    if (metric === 'distance') return v.toFixed(1) + ' km'
-    return Number(v).toLocaleString('en-US')
-  }
-  function renderLeaderboard() {
-    var rows = (lbData && lbData.metrics && lbData.metrics[lbMetric]) || []
-    lbHead.textContent = LB_LABELS[lbMetric]
-    lbBody.innerHTML = rows.map(function (r, i) {
-      return '<tr><td class="rank">' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td class="value">' + esc(fmtValue(lbMetric, r.value)) + '</td></tr>'
-    }).join('')
-    lbEmpty.hidden = rows.length > 0
-  }
-  document.querySelectorAll('#lb-metrics button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      lbMetric = b.dataset.metric
-      document.querySelectorAll('#lb-metrics button').forEach(function (x) { x.classList.toggle('active', x === b) })
-      renderLeaderboard()
-    })
-  })
-  fetch('/minecraft/leaderboard.json').then(function (r) { return r.json() }).then(function (d) {
-    lbData = d
-    if (d.generatedAt) lbUpdated.textContent = 'Based on ' + d.players + ' players. Updated ' + new Date(d.generatedAt).toLocaleDateString() + ', refreshed weekly.'
-    renderLeaderboard()
-  }).catch(function () { lbEmpty.hidden = false; lbEmpty.textContent = 'Could not load the leaderboard right now.' })
 
   Promise.all([
     fetch('/minecraft/mods-assets/mods-final.json').then(function (r) { return r.json() }),

@@ -13,6 +13,8 @@ services:
       # Minecraft player stats for the weekly leaderboard (read-only)
       - /mnt/user/appdata/ftbdirewolf20_120/fightersguild/stats:/mnt/mcstats/stats:ro
       - /mnt/user/appdata/ftbdirewolf20_120/usercache.json:/mnt/mcstats/usercache.json:ro
+      # Whether the Minecraft server is up, and why not (read-only)
+      - /mnt/user/appdata/ftbdirewolf20_120/fg-status:/mnt/mcstatus:ro
     networks:
       fluxer:
         aliases: [portal]

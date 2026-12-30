@@ -198,18 +198,18 @@ app.all('/minecraft/map/*', c => c.text('Not found', 404))
 
 app.get('/minecraft/leaderboard.json', c => c.json(getLeaderboard()))
 
-// Minecraft server status for the launcher, from the background poller. Status and player counts only:
-// no host, port or join details.
+// Minecraft server status for the site and the launcher: up or down, and why. Written every minute by a
+// script beside the Minecraft server. (Testing the public address is no use: the tunnel answers even when
+// the server is down.) No host, port or join details.
 app.get('/minecraft/status.json', async c => {
-  const s = await one(
-    `SELECT status, players_online, players_max, checked_at FROM game_servers
-      WHERE game ILIKE 'minecraft' AND check_type <> 'none' ORDER BY position, id LIMIT 1`,
-  ).catch(() => null)
   c.header('Cache-Control', 'no-store')
-  return c.json(s
-    ? { status: s.status, playersOnline: s.players_online, playersMax: s.players_max, checkedAt: s.checked_at }
-    : { status: 'unknown' })
+  try {
+    const s = JSON.parse(await readFile(config.mcStatusFile, 'utf8'))
+    if (Date.now() - Date.parse(s.checkedAt) < 5 * 60_000) return c.json(s)
+  } catch {}
+  return c.json({ status: 'unknown' })
 })
+app.get('/minecraft/status', c => c.redirect('/minecraft#status'))
 
 app.use('/minecraft/*', serveStatic({
   root: './public/minecraft',

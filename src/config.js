@@ -83,6 +83,7 @@ export const config = {
   // map. Empty = the map shows no players.
   mapLiveUrl: (env.MAP_LIVE_URL || '').replace(/\/$/, ''),
   mcStatsDir: env.MC_STATS_DIR || '/mnt/mcstats/stats',
+  mcStatusFile: env.MC_STATUS_FILE || '/mnt/mcstatus/state.json',
   mcUsercache: env.MC_USERCACHE || '/mnt/mcstats/usercache.json',
 
   // Optional cross-posting to Fluxer via the Portal bot.
